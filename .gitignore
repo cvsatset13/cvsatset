@@ -1,0 +1,18 @@
+node_modules
+.next
+out
+.env
+.env.local
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+public/pdf.worker.min.js
+.DS_Store
+
+# Arsip kerja, hasil uji, dan jejak alat bantu: bukan bagian dari aplikasi, jangan ikut commit atau deploy.
+/arsip/
+/output/
+/.playwright-cli/
+/_ukuran.txt
+*.versi-lama.txt
+*.versi-carousel.txt

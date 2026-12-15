@@ -1,0 +1,38 @@
+name: CI
+
+# Memeriksa tipe dan memastikan build produksi berhasil pada setiap push dan pull request.
+# Deploy tetap ditangani Vercel; workflow ini hanya penjaga kualitas.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # postinstall (scripts/copy-pdf-worker.mjs) ikut berjalan di sini.
+      - name: Pasang dependensi
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build produksi
+        run: npm run build
+        env:
+          # Nilai palsu hanya untuk CI; rahasia asli diatur di dashboard Vercel, bukan di sini.
+          NEXT_PUBLIC_SITE_URL: https://ci.example.com
+          NEXT_TELEMETRY_DISABLED: '1'

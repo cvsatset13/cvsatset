@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-kertas font-sans text-tinta antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid #0a66f5;
+    outline-offset: 2px;
+  }
+}
+
+/* Tombol utama (latar brand) memakai gradien biru seperti di brand board. */
+a.bg-brand,
+button.bg-brand {
+  background-image: linear-gradient(90deg, #0a6cf5, #0145e6);
+}
+a.bg-brand:hover,
+button.bg-brand:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+/* Pola titik halus untuk latar. */
+.latar-titik {
+  background-image: radial-gradient(#c9defd 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
