@@ -416,8 +416,10 @@ export default function BuatPage() {
   // ketika ia sudah dapat langsung mengunduh hasilnya.
   const gratis = templateGratis(infoTemplate(cv.template));
   const perluPaket = !bolehPakaiTemplate(infoTemplate(cv.template), token ? paketHak : null);
+  // Template berbayar langsung diarahkan ke pembayaran paket yang membukanya (bukan ke halaman daftar harga).
+  const paketDibutuhkan = infoTemplate(cv.template).kategoriHarga === 'standard' ? 'express' : 'siap_melamar';
   const tautanAksi = perluPaket
-    ? { href: '/paket', label: 'Lihat harga template' }
+    ? { href: `/bayar?paket=${paketDibutuhkan}`, label: 'Bayar & unduh' }
     : { href: '/unduh', label: gratis && !token ? 'Unduh gratis' : 'Unduh dokumen' };
 
   return (
