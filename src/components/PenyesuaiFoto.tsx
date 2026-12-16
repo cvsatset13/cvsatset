@@ -10,6 +10,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const C = 240; // diameter lingkaran pangkas di layar (px) = sisi area yang disimpan
 const LEBAR = 300; // lebar bingkai tampilan (px): lebih lebar dari lingkaran supaya sisa foto di sekitarnya tetap terlihat
@@ -196,7 +197,11 @@ export default function PenyesuaiFoto({ sumber, onTerapkan, onBatal }: Props) {
 
   const fMini = V_MINI / C;
 
-  return (
+  // Dirender di document.body (portal) supaya posisi `fixed` selalu terhadap layar, bukan terhadap kartu induk
+  // yang punya transform/filter (yang membuat jendela terdorong keluar layar dan tidak bisa digulir).
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -415,6 +420,7 @@ export default function PenyesuaiFoto({ sumber, onTerapkan, onBatal }: Props) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
