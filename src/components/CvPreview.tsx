@@ -32,6 +32,8 @@ interface Props {
   onKetuk?: (teks: string, rel: number) => void;
   // Teks di preview yang masih berupa contoh (bukan isian pengguna): diberi tanda kuning agar tidak tertukar.
   contohTeks?: string[];
+  // Dipanggil setiap status "sedang memperbarui" berubah (dipakai bottom sheet untuk menampilkan indikator di bilahnya).
+  onMemuat?: (memuat: boolean) => void;
 }
 
 const ZOOM = [
@@ -42,7 +44,7 @@ const ZOOM = [
 
 type PdfDoc = Awaited<ReturnType<Awaited<ReturnType<typeof muatPdfJs>>['getDocument']>['promise']>;
 
-export default function CvPreview({ cv, token, sampel, katalog, profilKatalog, ringkas = false, sembunyikanStatusMuat = false, kontrol = true, className = '', aktif = true, pratinjau = false, onHasil, onKetuk, contohTeks }: Props) {
+export default function CvPreview({ cv, token, sampel, katalog, profilKatalog, ringkas = false, sembunyikanStatusMuat = false, kontrol = true, className = '', aktif = true, pratinjau = false, onHasil, onKetuk, contohTeks, onMemuat }: Props) {
   const pembungkus = useRef<HTMLDivElement>(null);
   const wadah = useRef<HTMLDivElement>(null);
   const pdfRef = useRef<PdfDoc | null>(null);
@@ -58,6 +60,10 @@ export default function CvPreview({ cv, token, sampel, katalog, profilKatalog, r
   const [fotoGagal, setFotoGagal] = useState(false);
   // Sorotan singkat di teks yang baru diketuk (koordinat di dalam wadah preview).
   const [sorot, setSorot] = useState<{ l: number; t: number; w: number; h: number } | null>(null);
+
+  useEffect(() => {
+    onMemuat?.(memuat);
+  }, [memuat, onMemuat]);
 
   const gambar = useCallback(async () => {
     const pdf = pdfRef.current;

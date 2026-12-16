@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import Logo from '@/components/Logo';
+import { useKonfirmasi } from '@/components/Konfirmasi';
 import { CvData, PAKET, PaketId } from '@/lib/tipe';
 import { HakAkses, muatCv, muatHak, simpanHak } from '@/lib/penyimpanan';
 import { bolehPakaiTemplate, infoTemplate, templateGratis } from '@/lib/templates';
@@ -46,6 +47,7 @@ export default function UnduhPage() {
   const [emailIsi, setEmailIsi] = useState('');
   const [kalimat, setKalimat] = useState<string[]>([]);
   const suratDiedit = useRef(false);
+  const konfirmasi = useKonfirmasi();
 
   useEffect(() => {
     const data = muatCv();
@@ -373,9 +375,18 @@ export default function UnduhPage() {
                   type="button"
                   role="radio"
                   aria-checked={gayaSurat === id}
-                  onClick={() => {
+                  onClick={async () => {
                     if (id === gayaSurat) return;
-                    if (suratDiedit.current && !window.confirm('Ganti gaya akan membuat draf baru dan menghapus suntingan surat. Lanjutkan?')) return;
+                    if (
+                      suratDiedit.current &&
+                      !(await konfirmasi({
+                        judul: 'Ganti gaya surat?',
+                        isi: 'Ganti gaya akan membuat draf baru dan menghapus suntingan surat yang sudah kamu buat.',
+                        ya: 'Ganti gaya',
+                        berbahaya: true,
+                      }))
+                    )
+                      return;
                     suratDiedit.current = false;
                     setGayaSurat(id);
                   }}

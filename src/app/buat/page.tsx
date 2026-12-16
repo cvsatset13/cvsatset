@@ -5,6 +5,9 @@ import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, 
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import Logo from '@/components/Logo';
+import PreviewSheet, { type StatusSheet } from '@/components/PreviewSheet';
+import { useKonfirmasi } from '@/components/Konfirmasi';
+import { useToast } from '@/components/Toast';
 import { BagianKunci, CvData, RiwayatItem, TemplateId, UID, cvKosong } from '@/lib/tipe';
 import { BANTUAN_UMUM, PENGALAMAN_ALTERNATIF, bantuanRingkasan, kerangkaRingkasan, periksaCv, saranKeterampilan } from '@/lib/bantuanKonten';
 import {
@@ -97,6 +100,13 @@ const LANGKAH_BAGIAN: Record<string, string> = {
 
 const AkordeonCtx = createContext<{ terbuka: string; buka: (kunci: string) => void; subBuka: string }>({ terbuka: '', buka: () => {}, subBuka: '' });
 
+// Hapus satu entri dengan toast "Urungkan". Pengendalinya dibuat di BuatPage, dipakai editor-editor di bawahnya.
+type BagianDaftar = 'pengalaman' | 'magang' | 'organisasi' | 'proyek' | 'pendidikan' | 'sertifikasi' | 'bahasa';
+const HapusCtx = createContext<{ item: (bagian: BagianDaftar, id: string, label: string) => void; keterampilan: (indeks: number) => void }>({
+  item: () => {},
+  keterampilan: () => {},
+});
+
 // Petunjuk contoh: saat pengguna mengetuk teks CONTOH di preview, isian yang difokuskan memang kosong (contoh tidak ikut ke data asli).
 // Teks contohnya ditampilkan sebagai placeholder abu-abu + keterangan singkat, supaya pengguna tidak mengira teksnya hilang.
 const PetunjukCtx = createContext<{ aktif: { field: string; teks: string } | null; tutup: () => void }>({ aktif: null, tutup: () => {} });
@@ -146,10 +156,14 @@ function KolomButir({ field, nilai, onChange }: { field: string; nilai: string; 
 
 export default function BuatPage() {
   const [cv, setCv] = useState<CvData>(cvKosong);
+  // Salinan CV terbaru untuk pengendali yang berjalan di luar render (hapus lalu urungkan, dialog konfirmasi).
+  const cvRef = useRef(cv);
+  cvRef.current = cv;
   const [siap, setSiap] = useState(false);
   const [tab, setTab] = useState<'isi' | 'hasil'>('isi');
   const [desktop, setDesktop] = useState(false);
-  const [pesan, setPesan] = useState('');
+  const toast = useToast();
+  const konfirmasi = useKonfirmasi();
   const [adaSebelumnya, setAdaSebelumnya] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [paketHak, setPaketHak] = useState<string | null>(null);
@@ -158,6 +172,13 @@ export default function BuatPage() {
   const [terbuka, setTerbuka] = useState('');
   const [lewatiMulai, setLewatiMulai] = useState(false);
   const [previewPernah, setPreviewPernah] = useState(false);
+  // Bottom sheet preview di HP (hanya di tab "Isi Data"): ikut berubah saat form diisi.
+  const [sheet, setSheet] = useState<StatusSheet>('tutup');
+  const [sheetPernah, setSheetPernah] = useState(false);
+  const [tinggiSheet, setTinggiSheet] = useState(0);
+  const [sheetMemuat, setSheetMemuat] = useState(false);
+  const tombolLihat = useRef<HTMLButtonElement>(null);
+  const kembaliFokus = useRef(false);
   // Bagian kecil di dalam langkah yang harus ikut terbuka (mis. "Organisasi" di langkah Tambahan).
   const [subBuka, setSubBuka] = useState('');
   // Isian yang baru difokuskan dari ketukan di teks contoh pada preview (lihat PetunjukCtx).
@@ -197,7 +218,7 @@ export default function BuatPage() {
     if (templateDipilih) {
       akhir = { ...akhir, template: templateDipilih.id };
       window.history.replaceState(null, '', '/buat');
-      setPesan(`Template ${templateDipilih.nama} sudah dipilih.`);
+      toast.tampil(`Template ${templateDipilih.nama} sudah dipilih.`);
     }
     // Tautan lama /buat?preset=...: jalur "isi contoh lewat URL" dinonaktifkan. Data contoh TIDAK dimuat dan isi CV tidak disentuh.
     // Parameter dibersihkan dari URL. Bila CV masih kosong dan id-nya cocok dengan sebuah profesi, hanya pilihan profesi yang diterapkan
@@ -212,7 +233,7 @@ export default function BuatPage() {
       setTerbuka('Profesi & desain');
       catatEvent('pilih_preset');
     } else if (adaIsi) {
-      setPesan('CV yang tersimpan di perangkat ini sudah dipulihkan.');
+      toast.tampil('CV yang tersimpan di perangkat ini sudah dipulihkan.');
       setTerbuka('Identitas & kontak');
       sudahCatatIsi.current = true;
       catatEvent('kembali_akses_cv');
@@ -221,7 +242,7 @@ export default function BuatPage() {
     setCv(akhir);
     setAdaSebelumnya(!!muatCvSebelumnya());
     setSiap(true);
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -250,10 +271,70 @@ export default function BuatPage() {
     if (siap && (desktop || tab === 'hasil')) setPreviewPernah(true);
   }, [siap, desktop, tab]);
 
+  // Sheet hanya untuk HP di tab "Isi Data". Pindah ke tab hasil atau layar lebar menutupnya.
+  useEffect(() => {
+    if (desktop || tab === 'hasil') setSheet('tutup');
+  }, [desktop, tab]);
+
+  // Sheet ditutup lewat tombol atau seretan: kembalikan fokus ke tombol "Lihat CV".
+  useEffect(() => {
+    if (sheet === 'tutup' && kembaliFokus.current) {
+      kembaliFokus.current = false;
+      tombolLihat.current?.focus();
+    }
+  }, [sheet]);
+
   const hasilPeriksa = useMemo(() => periksaCv(cv), [cv]);
   // Isi contoh (fiktif) yang masih tersisa di CV; dihitung dari kecocokan isi, bukan dari penanda yang bisa mati.
   const sisaCv = useMemo(() => sisaContoh(cv), [cv]);
   const ubah = <K extends keyof CvData>(kunci: K, nilai: CvData[K]) => setCv((c) => ({ ...c, [kunci]: nilai }));
+
+  const hapusItem = useCallback(
+    (bagian: BagianDaftar, id: string, label: string) => {
+      const daftar = cvRef.current[bagian] as unknown as { id: string }[];
+      const indeks = daftar.findIndex((x) => x.id === id);
+      if (indeks < 0) return;
+      const item = daftar[indeks];
+      setCv((c) => ({ ...c, [bagian]: (c[bagian] as unknown as { id: string }[]).filter((x) => x.id !== id) }) as CvData);
+      toast.tampil(`${label} dihapus`, {
+        aksi: {
+          label: 'Urungkan',
+          // Hanya entri ini yang dikembalikan, ke posisi semula. Suntingan lain sesudahnya tidak ikut tertimpa.
+          jalankan: () =>
+            setCv((c) => {
+              const d = [...(c[bagian] as unknown as { id: string }[])];
+              if (d.some((x) => x.id === id)) return c;
+              d.splice(Math.min(indeks, d.length), 0, item);
+              return { ...c, [bagian]: d } as CvData;
+            }),
+        },
+      });
+    },
+    [toast]
+  );
+
+  const hapusKeterampilan = useCallback(
+    (indeks: number) => {
+      const nama = cvRef.current.keterampilan[indeks];
+      if (nama === undefined) return;
+      setCv((c) => ({ ...c, keterampilan: c.keterampilan.filter((_, j) => j !== indeks) }));
+      toast.tampil(`Keterampilan "${nama}" dihapus`, {
+        aksi: {
+          label: 'Urungkan',
+          jalankan: () =>
+            setCv((c) => {
+              if (c.keterampilan.includes(nama)) return c;
+              const k = [...c.keterampilan];
+              k.splice(Math.min(indeks, k.length), 0, nama);
+              return { ...c, keterampilan: k };
+            }),
+        },
+      });
+    },
+    [toast]
+  );
+
+  const nilaiHapus = useMemo(() => ({ item: hapusItem, keterampilan: hapusKeterampilan }), [hapusItem, hapusKeterampilan]);
 
   const ubahIdentitas = (k: string, v: string) =>
     setCv((c) => ({
@@ -269,19 +350,26 @@ export default function BuatPage() {
     setCv(sebelumnya);
     hapusCvSebelumnya();
     setAdaSebelumnya(false);
-    setPesan('CV sebelumnya sudah dikembalikan.');
+    toast.tampil('CV sebelumnya sudah dikembalikan.');
   }
 
-  function mulaiUlang() {
-    if (!window.confirm('Hapus semua data CV di perangkat ini dan mulai dari kosong? Simpan cadangan dulu bila perlu.')) return;
-    if (!cvKosongIsi(cv)) {
-      simpanCvSebelumnya(cv);
+  async function mulaiUlang() {
+    const lanjut = await konfirmasi({
+      judul: 'Hapus semua data CV?',
+      isi: 'Semua isian CV di perangkat ini dikosongkan. CV yang sekarang disimpan sementara, jadi masih bisa dikembalikan.',
+      ya: 'Hapus & mulai ulang',
+      berbahaya: true,
+    });
+    if (!lanjut) return;
+    const adaIsi = !cvKosongIsi(cvRef.current);
+    if (adaIsi) {
+      simpanCvSebelumnya(cvRef.current);
       setAdaSebelumnya(true);
     }
     hapusCv();
     hapusFotoAsli();
     setCv(cvKosong());
-    setPesan('CV dikosongkan. Kamu masih bisa mengembalikan CV sebelumnya.');
+    toast.tampil('CV dikosongkan.', adaIsi ? { aksi: { label: 'Kembalikan', jalankan: kembalikanSebelumnya } } : undefined);
   }
 
   // Langkah awal (disarankan): simpan profesi lalu langsung tunjukkan desain yang cocok. Isi CV belum disentuh.
@@ -309,17 +397,27 @@ export default function BuatPage() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    if (!cvKosongIsi(cv) && !window.confirm('Memuat cadangan akan menimpa CV yang sekarang. Lanjutkan?')) return;
+    if (
+      !cvKosongIsi(cv) &&
+      !(await konfirmasi({
+        judul: 'Timpa CV yang sekarang?',
+        isi: 'Memuat cadangan menimpa isi CV yang sekarang. CV yang sekarang disimpan sementara dan masih bisa dikembalikan.',
+        ya: 'Muat cadangan',
+        berbahaya: true,
+      }))
+    )
+      return;
     try {
       const data = await imporCv(file);
-      if (!cvKosongIsi(cv)) {
-        simpanCvSebelumnya(cv);
+      const adaIsi = !cvKosongIsi(cvRef.current);
+      if (adaIsi) {
+        simpanCvSebelumnya(cvRef.current);
         setAdaSebelumnya(true);
       }
       setCv(data);
-      setPesan('Data CV berhasil dipulihkan dari cadangan.');
+      toast.tampil('Data CV berhasil dipulihkan dari cadangan.', adaIsi ? { aksi: { label: 'Kembalikan', jalankan: kembalikanSebelumnya } } : undefined);
     } catch {
-      setPesan('File cadangan tidak valid.');
+      toast.tampil('File cadangan tidak valid.');
     }
   }
 
@@ -393,6 +491,22 @@ export default function BuatPage() {
     fokusField(fBaru);
   }
 
+  function bukaSheet() {
+    setSheetPernah(true);
+    setSheet('separuh');
+  }
+  // Ketuk teks di preview sheet: sheet menutup supaya isian yang difokuskan tidak tertutup olehnya.
+  function ketukDariSheet(teks: string, rel: number) {
+    setSheet('tutup');
+    ketukPreview(teks, rel);
+  }
+  function catatLihatPreview() {
+    if (!sudahCatatPreview.current) {
+      sudahCatatPreview.current = true;
+      catatEvent('lihat_preview');
+    }
+  }
+
   const nilaiPetunjuk = useMemo(() => ({ aktif: petunjuk, tutup: tutupPetunjuk }), [petunjuk, tutupPetunjuk]);
   const tampilkanPreview = siap && previewPernah;
   // Preview = CV pengguna + contoh (fiktif) hanya untuk bagian yang belum diisi. Murni tampilan: unduhan memakai CV asli.
@@ -425,6 +539,7 @@ export default function BuatPage() {
   return (
     <AkordeonCtx.Provider value={{ terbuka, buka, subBuka }}>
     <PetunjukCtx.Provider value={nilaiPetunjuk}>
+    <HapusCtx.Provider value={nilaiHapus}>
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_right,_#dbeafe_0,_transparent_30%),linear-gradient(180deg,_#f8fbff_0%,_#f6f9fe_42%,_#edf4ff_100%)] pb-28 lg:pb-8">
       {/* BILAH ATAS */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 px-4 py-3 shadow-[0_1px_0_rgba(15,23,42,0.03)] backdrop-blur">
@@ -472,26 +587,13 @@ export default function BuatPage() {
                   simpanCvSebelumnya(cv);
                   setAdaSebelumnya(true);
                   setCv((c) => bersihkanSisaContoh(c));
-                  setPesan('Isian contoh sudah dihapus dari CV-mu.');
+                  toast.tampil('Isian contoh sudah dihapus dari CV-mu.', { aksi: { label: 'Kembalikan', jalankan: kembalikanSebelumnya } });
                 }}
                 className="min-h-[44px] rounded-lg bg-amber-800 px-4 text-sm font-semibold text-white hover:bg-amber-900"
               >
                 Hapus semua isian contoh
               </button>
             </div>
-          </div>
-        )}
-        {pesan && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-brand-soft p-3 text-sm text-brand-dark">
-            <span>{pesan}</span>
-            {adaSebelumnya && (
-              <button onClick={kembalikanSebelumnya} className="font-semibold underline">
-                Kembalikan CV sebelumnya
-              </button>
-            )}
-            <button onClick={() => setPesan('')} className="ml-auto text-xs text-slate-500 underline" aria-label="Tutup pesan">
-              Tutup
-            </button>
           </div>
         )}
         {simpanGagal && (
@@ -747,6 +849,47 @@ export default function BuatPage() {
         </div>
       </main>
 
+      {/* PREVIEW SHEET (HP, tab "Isi Data"). Ruang kosong setinggi sheet menjaga isian terbawah tetap terjangkau. */}
+      <div aria-hidden="true" className="lg:hidden" style={{ height: tab === 'isi' ? tinggiSheet : 0 }} />
+      {!desktop && siap && sheetPernah && (
+        <PreviewSheet
+          status={sheet}
+          onUbah={(s) => {
+            if (s === 'tutup') kembaliFokus.current = true;
+            setSheet(s);
+          }}
+          onTinggi={setTinggiSheet}
+          memperbarui={sheetMemuat}
+        >
+          {perluPaket && <p className="mb-2 rounded-full bg-amber-100 px-3 py-1 text-center text-xs font-medium text-amber-800">Preview: watermark aktif</p>}
+          <CvPreview
+            cv={gabung.cv}
+            contohTeks={gabung.teksContoh}
+            token={token}
+            onKetuk={ketukDariSheet}
+            pratinjau
+            aktif={sheet !== 'tutup'}
+            onMemuat={setSheetMemuat}
+            onHasil={catatLihatPreview}
+          />
+        </PreviewSheet>
+      )}
+      {!desktop && siap && tab === 'isi' && sheet === 'tutup' && (
+        <button
+          ref={tombolLihat}
+          type="button"
+          onClick={bukaSheet}
+          className="fixed right-3 z-20 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(10,102,245,0.4)] lg:hidden"
+          style={{ bottom: 'calc(4rem + env(safe-area-inset-bottom) + 0.75rem)' }}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          Lihat CV
+        </button>
+      )}
+
       {/* NAVIGASI BAWAH MOBILE */}
       <nav
         aria-label="Navigasi editor"
@@ -778,6 +921,7 @@ export default function BuatPage() {
         </div>
       </nav>
     </div>
+    </HapusCtx.Provider>
     </PetunjukCtx.Provider>
     </AkordeonCtx.Provider>
   );
@@ -1292,6 +1436,7 @@ function BagianIdentitas({
 function BagianRingkasan({ cv, setCv, ubah }: { cv: CvData; setCv: (c: CvData) => void; ubah: (v: string) => void }) {
   const b = bantuanRingkasan(cv.identitas.posisi);
   const petunjuk = usePetunjuk('ringkasan', cv.ringkasan);
+  const konfirmasi = useKonfirmasi();
   const profil = ambilProfil(cv.profesiId);
   return (
     <Kartu judul="Ringkasan profil" aksi={<CekSembunyi cv={cv} setCv={setCv} kunci="ringkasan" />}>
@@ -1308,8 +1453,15 @@ function BagianRingkasan({ cv, setCv, ubah }: { cv: CvData; setCv: (c: CvData) =
       />
       <CatatanContoh tampil={!!petunjuk.teks} />
       <button
-        onClick={() => {
-          if (!cv.ringkasan.trim() || window.confirm('Ganti ringkasan yang sekarang dengan kerangka isian?')) {
+        onClick={async () => {
+          if (
+            !cv.ringkasan.trim() ||
+            (await konfirmasi({
+              judul: 'Ganti ringkasan?',
+              isi: 'Ringkasan yang sekarang diganti dengan kerangka isian. Setelah itu isi bagian [ ] dengan datamu.',
+              ya: 'Ganti ringkasan',
+            }))
+          ) {
             // Tanpa pengalaman: kerangka lulusan/pemula (tidak mengklaim pengalaman kerja) dengan posisi dari profesi terpilih.
             ubah(
               cv.tanpaPengalaman
@@ -1350,6 +1502,7 @@ function EditorRiwayat({
   lipat?: boolean;
 }) {
   const b = BANTUAN_UMUM[kunci];
+  const hapus = useContext(HapusCtx);
   const ubahItem = (id: string, bagian: Partial<RiwayatItem>) => onChange(items.map((it) => (it.id === id ? { ...it, ...bagian } : it)));
   // Saran poin hanya untuk pengalaman dan magang. Poin ditambahkan ke entri terakhir sebagai kerangka yang harus diedit.
   const saran = profil && (kunci === 'pengalaman' || kunci === 'magang') ? [...profil.contohButir, ...profil.tanggungJawab] : [];
@@ -1405,7 +1558,7 @@ function EditorRiwayat({
             indeks={indeks}
             total={items.length}
             onPindah={(arah) => onChange(pindah(items, indeks, arah))}
-            onHapus={() => onChange(items.filter((x) => x.id !== it.id))}
+            onHapus={() => hapus.item(kunci, it.id, judul)}
           />
         </div>
       ))}
@@ -1423,6 +1576,7 @@ interface PropsSederhana {
 
 function EditorPendidikan({ cv, setCv }: PropsSederhana) {
   const b = BANTUAN_UMUM.pendidikan;
+  const hapus = useContext(HapusCtx);
   const ubah = (id: string, bagian: Partial<CvData['pendidikan'][number]>) =>
     setCv({ ...cv, pendidikan: cv.pendidikan.map((p) => (p.id === id ? { ...p, ...bagian } : p)) });
   return (
@@ -1441,7 +1595,7 @@ function EditorPendidikan({ cv, setCv }: PropsSederhana) {
             indeks={i}
             total={cv.pendidikan.length}
             onPindah={(arah) => setCv({ ...cv, pendidikan: pindah(cv.pendidikan, i, arah) })}
-            onHapus={() => setCv({ ...cv, pendidikan: cv.pendidikan.filter((x) => x.id !== p.id) })}
+            onHapus={() => hapus.item('pendidikan', p.id, 'Pendidikan')}
           />
         </div>
       ))}
@@ -1454,6 +1608,7 @@ function EditorPendidikan({ cv, setCv }: PropsSederhana) {
 
 function EditorKeterampilan({ cv, setCv }: PropsSederhana) {
   const b = BANTUAN_UMUM.keterampilan;
+  const hapus = useContext(HapusCtx);
   const [baru, setBaru] = useState('');
   const profil = ambilProfil(cv.profesiId);
   const adaKurung = (t: string) => /\[[^\]]*\]/.test(t);
@@ -1501,7 +1656,7 @@ function EditorKeterampilan({ cv, setCv }: PropsSederhana) {
             <button onClick={() => setCv({ ...cv, keterampilan: pindah(cv.keterampilan, i, 1) })} disabled={i === cv.keterampilan.length - 1} className={tombolKecil} aria-label={`Turunkan ${k}`}>
               ↓
             </button>
-            <button onClick={() => setCv({ ...cv, keterampilan: cv.keterampilan.filter((_, j) => j !== i) })} className="min-h-[40px] min-w-[40px] rounded border border-red-200 text-red-600 hover:bg-red-50" aria-label={`Hapus ${k}`}>
+            <button onClick={() => hapus.keterampilan(i)} className="min-h-[40px] min-w-[40px] rounded border border-red-200 text-red-600 hover:bg-red-50" aria-label={`Hapus ${k}`}>
               ✕
             </button>
           </li>
@@ -1523,6 +1678,7 @@ function EditorKeterampilan({ cv, setCv }: PropsSederhana) {
 
 function EditorSertifikasi({ cv, setCv }: PropsSederhana) {
   const b = BANTUAN_UMUM.sertifikasi;
+  const hapus = useContext(HapusCtx);
   const ubah = (id: string, bagian: Partial<CvData['sertifikasi'][number]>) =>
     setCv({ ...cv, sertifikasi: cv.sertifikasi.map((c) => (c.id === id ? { ...c, ...bagian } : c)) });
   return (
@@ -1540,7 +1696,7 @@ function EditorSertifikasi({ cv, setCv }: PropsSederhana) {
             indeks={i}
             total={cv.sertifikasi.length}
             onPindah={(arah) => setCv({ ...cv, sertifikasi: pindah(cv.sertifikasi, i, arah) })}
-            onHapus={() => setCv({ ...cv, sertifikasi: cv.sertifikasi.filter((x) => x.id !== c.id) })}
+            onHapus={() => hapus.item('sertifikasi', c.id, 'Sertifikasi')}
           />
         </div>
       ))}
@@ -1553,6 +1709,7 @@ function EditorSertifikasi({ cv, setCv }: PropsSederhana) {
 
 function EditorBahasa({ cv, setCv }: PropsSederhana) {
   const b = BANTUAN_UMUM.bahasa;
+  const hapus = useContext(HapusCtx);
   const ubah = (id: string, bagian: Partial<CvData['bahasa'][number]>) =>
     setCv({ ...cv, bahasa: cv.bahasa.map((x) => (x.id === id ? { ...x, ...bagian } : x)) });
   return (
@@ -1568,7 +1725,7 @@ function EditorBahasa({ cv, setCv }: PropsSederhana) {
             indeks={i}
             total={cv.bahasa.length}
             onPindah={(arah) => setCv({ ...cv, bahasa: pindah(cv.bahasa, i, arah) })}
-            onHapus={() => setCv({ ...cv, bahasa: cv.bahasa.filter((y) => y.id !== x.id) })}
+            onHapus={() => hapus.item('bahasa', x.id, 'Bahasa')}
           />
         </div>
       ))}
