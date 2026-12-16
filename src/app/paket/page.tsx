@@ -3,7 +3,10 @@ import Logo from '@/components/Logo';
 import { KATEGORI_HARGA_TEMPLATE, TEMPLATE_UTAMA, type KategoriHargaTemplate } from '@/lib/templates';
 import { formatRupiah } from '@/lib/tipe';
 
-const URUTAN_KATEGORI: KategoriHargaTemplate[] = ['free', 'standard', 'premium', 'studio'];
+// Tingkat tanpa template tidak ditampilkan.
+const URUTAN_KATEGORI = (['free', 'standard', 'premium', 'studio'] as KategoriHargaTemplate[]).filter((id) =>
+  TEMPLATE_UTAMA.some((t) => t.kategoriHarga === id)
+);
 
 const KELAS_KATEGORI: Record<KategoriHargaTemplate, string> = {
   free: 'border-emerald-300 bg-emerald-50',

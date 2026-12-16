@@ -8,7 +8,7 @@ import { CvData, TemplateId } from '@/lib/tipe';
 import { verifikasiToken } from '@/lib/hakAkses';
 import { sanitasiCv } from '@/lib/validasi';
 import { ambilPreset } from '@/lib/preset';
-import { infoTemplate, templateGratis, templateSah } from '@/lib/templates';
+import { bolehPakaiTemplate, infoTemplate, templateSah } from '@/lib/templates';
 import { contohKatalog } from '@/lib/katalog-contoh';
 import { ID_PROFIL } from '@/lib/profesi';
 import { renderCvPdf, renderSuratPdf } from '@/lib/pdf/renderCv';
@@ -150,9 +150,9 @@ export async function POST(req: NextRequest) {
       return kirimPdf(buffer, namaBerkas(cv, 'surat-lamaran'), false);
     }
 
-    // 3) CV: template FREE bersih tanpa token; template berbayar tetap watermark
-    //    sampai token hak aksesnya sah. Tidak ada perubahan pada mekanisme token/pembayaran.
-    const watermark = !hak && !templateGratis(infoTemplate(cv.template));
+    // 3) CV: template FREE bersih tanpa token; STANDARD butuh token sah; PREMIUM butuh token paket Siap Melamar.
+    //    Selain itu diberi watermark. Paket dibaca dari token yang ditandatangani server, bukan dari browser.
+    const watermark = !bolehPakaiTemplate(infoTemplate(cv.template), hak?.p);
     const { buffer, fotoDilewati } = await renderAman(cv, watermark, body.pratinjau === true);
     return kirimPdf(buffer, namaBerkas(cv, 'cv'), watermark, fotoDilewati);
   } catch (e) {

@@ -29,7 +29,7 @@ import { bersihkanSisaContoh, pendidikanContoh, riwayatContoh, sertifikasiContoh
 import { galatEmail, galatPeriode, galatTelepon } from '@/lib/validasiKontak';
 import { formatPeriode, urai } from '@/lib/periode';
 import { PROFIL, alternatifTanpaPengalaman, ambilProfil, urutanBagianUtama, type ProfilProfesi } from '@/lib/profesi';
-import { TEMPLATE_AKTIF, TEMPLATE_UTAMA, infoTemplate, templateGratis } from '@/lib/templates';
+import { TEMPLATE_AKTIF, TEMPLATE_UTAMA, bolehPakaiTemplate, infoTemplate, templateGratis } from '@/lib/templates';
 
 const PreviewMemuat = () => <div className="min-h-[18rem] animate-pulse rounded-lg bg-slate-100" aria-label="Menyiapkan preview CV" />;
 // Tiga komponen ini memakai canvas/PDF atau pengolahan gambar. Mereka baru dibutuhkan
@@ -152,6 +152,7 @@ export default function BuatPage() {
   const [pesan, setPesan] = useState('');
   const [adaSebelumnya, setAdaSebelumnya] = useState(false);
   const [token, setToken] = useState<string | null>(null);
+  const [paketHak, setPaketHak] = useState<string | null>(null);
   const [simpanGagal, setSimpanGagal] = useState(false);
   // Awalnya tidak ada bagian yang terbuka: pengguna baru melihat kartu "Mau mulai dari mana?" dulu, bukan formulir.
   const [terbuka, setTerbuka] = useState('');
@@ -185,6 +186,7 @@ export default function BuatPage() {
     const tersimpan = muatCv();
     const hak = muatHak();
     setToken(hak?.token ?? null);
+    setPaketHak(hak?.paket ?? null);
 
     let akhir: CvData = tersimpan ?? cvKosong();
     const adaIsi = !!tersimpan && !cvKosongIsi(tersimpan);
@@ -413,7 +415,7 @@ export default function BuatPage() {
   // ATS Minimal adalah desain gratis. Jangan arahkan pengguna ke halaman harga
   // ketika ia sudah dapat langsung mengunduh hasilnya.
   const gratis = templateGratis(infoTemplate(cv.template));
-  const perluPaket = !token && !gratis;
+  const perluPaket = !bolehPakaiTemplate(infoTemplate(cv.template), token ? paketHak : null);
   const tautanAksi = perluPaket
     ? { href: '/paket', label: 'Lihat harga template' }
     : { href: '/unduh', label: gratis && !token ? 'Unduh gratis' : 'Unduh dokumen' };
@@ -695,7 +697,7 @@ export default function BuatPage() {
                   ))}
                 </select>
               </label>
-              {!token && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">Preview: watermark aktif</span>}
+              {perluPaket && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">Preview: watermark aktif</span>}
             </div>
             {gabung.contoh.length > 0 && (
               <div className="mb-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">

@@ -16,7 +16,10 @@ const tombolSekunder =
   'inline-flex min-h-[52px] items-center justify-center rounded-xl border border-slate-200 bg-white px-7 text-base font-semibold text-navy-900 shadow-sm transition hover:border-brand-300 hover:bg-brand-soft hover:shadow-md focus-visible:outline-none';
 const kartu = 'rounded-2xl border border-slate-200/90 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.05)]';
 const labelBagian = 'text-xs font-bold uppercase tracking-[0.16em] text-brand-dark';
-const URUTAN_HARGA: KategoriHargaTemplate[] = ['free', 'standard', 'premium', 'studio'];
+// Tingkat tanpa template (mis. premium/studio saat ini) tidak ditampilkan; muncul otomatis begitu ada isinya.
+const URUTAN_HARGA = (['free', 'standard', 'premium', 'studio'] as KategoriHargaTemplate[]).filter((id) =>
+  TEMPLATE_AKTIF.some((t) => t.kategoriHarga === id)
+);
 
 const LANGKAH = [
   { judul: 'Pilih posisi yang kamu lamar', isi: 'Admin, kasir, barista, teknisi, guru, dan lainnya. Pilihanmu menentukan saran isi dan desain yang cocok.' },
@@ -171,10 +174,10 @@ export default function Beranda() {
           <div className={LUANG}>
             <p className={labelBagian}>Sederhana dan transparan</p>
             <h2 id="judul-paket" className="mt-2 text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl">
-              Harga per template
+              Harga template
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Ini hanya gambaran harga. Kamu memilih desain satu kali di editor; seluruh desain dapat dipreview di sana, dan ATS Minimal selalu gratis tanpa watermark.</p>
-            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-7 grid max-w-2xl gap-4 sm:grid-cols-2">
               {URUTAN_HARGA.map((id) => {
                 const kategori = KATEGORI_HARGA_TEMPLATE[id];
                 return (

@@ -113,7 +113,7 @@ export const PAKET: Record<PaketId, InfoPaket> = {
     aktif: true,
     fitur: [
       'Satu CV profesional',
-      'Semua template tersedia',
+      'Semua template Standard',
       'Ekspor PDF (teks dapat diseleksi)',
       'Ekspor JPEG HD',
       'Revisi & unduh ulang tanpa biaya tambahan',
@@ -124,8 +124,7 @@ export const PAKET: Record<PaketId, InfoPaket> = {
     id: 'siap_melamar',
     nama: 'Siap Melamar',
     harga: 9900,
-    aktif: true,
-    rekomendasi: true,
+    aktif: false, // belum ditawarkan; aktifkan lagi bila paket surat lamaran sudah siap dijual
     fitur: [
       'Seluruh fasilitas CV Express',
       'Surat lamaran sesuai posisi yang dituju',

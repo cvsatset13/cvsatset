@@ -8,7 +8,7 @@ import dynamic from 'next/dynamic';
 import Logo from '@/components/Logo';
 import { CvData, PAKET, PaketId } from '@/lib/tipe';
 import { HakAkses, muatCv, muatHak, simpanHak } from '@/lib/penyimpanan';
-import { infoTemplate, templateGratis } from '@/lib/templates';
+import { bolehPakaiTemplate, infoTemplate, templateGratis } from '@/lib/templates';
 import { contohKalimat, GayaSurat, susunEmail, susunSurat } from '@/lib/suratLamaran';
 import { periksaCv } from '@/lib/bantuanKonten';
 import { catatEvent } from '@/lib/analitik';
@@ -58,6 +58,8 @@ export default function UnduhPage() {
 
   const punyaSurat = hak?.paket === 'siap_melamar' || hak?.paket === 'profesional';
   const gratis = !!cv && templateGratis(infoTemplate(cv.template));
+  // Sudah membayar, tetapi desain yang dipilih berada di atas paketnya (mis. Standard memilih template Premium).
+  const perluUpgrade = !!cv && !!hak && !bolehPakaiTemplate(infoTemplate(cv.template), hak.paket);
 
   // Susun draf awal dari data CV (hanya informasi yang tersedia di CV).
   useEffect(() => {
@@ -108,6 +110,7 @@ export default function UnduhPage() {
   async function jalankan(jenis: 'pdf' | 'jpeg' | 'surat') {
     if (!cv || (!hak && !gratis)) return;
     if (jenis === 'surat' && !hak) return;
+    if (jenis !== 'surat' && perluUpgrade) return;
     setSibuk(jenis);
     setPesan('');
     setGalat('');
@@ -267,17 +270,30 @@ export default function UnduhPage() {
               berkurang.
             </p>
           )}
+          {perluUpgrade && (
+            <div role="alert" className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              Template <strong>{infoTemplate(cv.template).nama}</strong> termasuk paket Siap Melamar.{' '}
+              <Link href="/paket" className="font-semibold underline">
+                Lihat paket
+              </Link>{' '}
+              atau{' '}
+              <Link href="/buat" className="font-semibold underline">
+                ganti desain
+              </Link>
+              .
+            </div>
+          )}
           <div className="mt-6 space-y-3">
             <button
               onClick={() => jalankan('pdf')}
-              disabled={!!sibuk || masihContoh}
+              disabled={!!sibuk || masihContoh || perluUpgrade}
               className="min-h-[52px] w-full rounded-xl bg-brand px-6 py-3.5 font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
             >
               {sibuk === 'pdf' ? 'Menyiapkan PDF…' : 'Unduh PDF CV (teks dapat diseleksi) — untuk melamar'}
             </button>
             <button
               onClick={() => jalankan('jpeg')}
-              disabled={!!sibuk || masihContoh}
+              disabled={!!sibuk || masihContoh || perluUpgrade}
               className="min-h-[52px] w-full rounded-xl border-2 border-brand px-6 py-3.5 font-semibold text-brand hover:bg-brand-soft disabled:opacity-60"
             >
               {sibuk === 'jpeg' ? 'Menyiapkan JPEG…' : 'Unduh JPEG HD — untuk dibagikan (WhatsApp)'}
@@ -310,7 +326,7 @@ export default function UnduhPage() {
       {cv && (
         <section className="mt-6">
           <button onClick={() => setLihat((v) => !v)} className="min-h-[44px] rounded-lg border border-slate-300 px-4 text-sm hover:bg-slate-100">
-            {lihat ? 'Sembunyikan hasil akhir' : 'Lihat hasil akhir (tanpa watermark)'}
+            {lihat ? 'Sembunyikan hasil akhir' : perluUpgrade ? 'Lihat preview (dengan watermark)' : 'Lihat hasil akhir (tanpa watermark)'}
           </button>
           {lihat && <CvPreview cv={cv} token={hak?.token} className="mt-3" />}
         </section>

@@ -1,4 +1,5 @@
 import type { TemplateId } from './types';
+import type { PaketId } from './tipe';
 import { PROFIL, type ProfilId } from './profesi';
 
 /**
@@ -29,8 +30,8 @@ export const KATEGORI_HARGA_TEMPLATE: Record<
   { label: 'FREE' | 'STANDARD' | 'PREMIUM' | 'STUDIO'; nama: string; harga: number; keterangan: string }
 > = {
   free: { label: 'FREE', nama: 'ATS Minimal', harga: 0, keterangan: 'ATS Minimal — gratis, tanpa watermark.' },
-  standard: { label: 'STANDARD', nama: 'Profesional umum', harga: 5000, keterangan: 'Template profesional umum.' },
-  premium: { label: 'PREMIUM', nama: 'Eksklusif', harga: 9900, keterangan: 'Template eksklusif.' },
+  standard: { label: 'STANDARD', nama: 'Profesional umum', harga: 5000, keterangan: 'Sekali bayar, membuka semua template Standard.' },
+  premium: { label: 'PREMIUM', nama: 'Eksklusif', harga: 9900, keterangan: 'Template eksklusif, termasuk dalam paket Siap Melamar.' },
   studio: { label: 'STUDIO', nama: 'Kreatif & portofolio', harga: 14900, keterangan: 'Template kreatif dan portofolio.' },
 };
 
@@ -133,7 +134,7 @@ const DAFTAR: Omit<InfoTemplate, 'profil' | 'harga'>[] = [
   {
     id: 'office-pro',
     nama: 'Eksekutif Profesional',
-    kategoriHarga: 'premium',
+    kategoriHarga: 'standard',
     kategori: 'Dua kolom, sidebar navy',
     ramahAts: false,
     deskripsi: 'Sidebar navy dengan aksen emas dan foto bulat. Tampilan eksklusif dan elegan.',
@@ -289,7 +290,7 @@ const DAFTAR: Omit<InfoTemplate, 'profil' | 'harga'>[] = [
   {
     id: 'creative-portfolio',
     nama: 'Portofolio Kreatif',
-    kategoriHarga: 'studio',
+    kategoriHarga: 'standard',
     kategori: 'Satu kolom, gaya majalah',
     ramahAts: false,
     deskripsi:
@@ -320,7 +321,7 @@ const DAFTAR: Omit<InfoTemplate, 'profil' | 'harga'>[] = [
   {
     id: 'elegan',
     nama: 'HR & Rekrutmen',
-    kategoriHarga: 'premium',
+    kategoriHarga: 'standard',
     kategori: 'Dua kolom, linimasa profesional',
     ramahAts: false,
     deskripsi: 'Dua kolom dengan linimasa pengalaman yang rapi; memberi ruang pada keahlian administrasi SDM, rekrutmen, payroll, dan pelatihan.',
@@ -334,7 +335,7 @@ const DAFTAR: Omit<InfoTemplate, 'profil' | 'harga'>[] = [
   {
     id: 'creative-folio',
     nama: 'Digital Marketing & Konten',
-    kategoriHarga: 'studio',
+    kategoriHarga: 'standard',
     kategori: 'Dua kolom, portofolio kampanye',
     ramahAts: false,
     deskripsi: 'Header gelap kontras dan kartu proyek untuk menonjolkan kampanye, kanal, konten, dan hasil kerja yang dapat dibuktikan.',
@@ -392,6 +393,17 @@ export function labelTemplate(t: InfoTemplate): string[] {
 /** Apakah template dapat dipakai dan diunduh tanpa pembelian. */
 export function templateGratis(t: Pick<InfoTemplate, 'harga'>): boolean {
   return t.harga === 0;
+}
+
+/**
+ * Apakah paket yang dimiliki (kosong = belum membeli) membuka template ini tanpa watermark.
+ * FREE selalu terbuka, STANDARD terbuka dengan paket apa pun, selebihnya butuh paket Siap Melamar ke atas.
+ */
+export function bolehPakaiTemplate(t: Pick<InfoTemplate, 'harga' | 'kategoriHarga'>, paket: PaketId | string | null | undefined): boolean {
+  if (templateGratis(t)) return true;
+  if (!paket) return false;
+  if (t.kategoriHarga === 'standard') return true;
+  return paket === 'siap_melamar' || paket === 'profesional';
 }
 
 /** Template yang direkomendasikan untuk satu profil profesi (urut prioritas). Pengguna tetap bebas memilih yang lain. */
