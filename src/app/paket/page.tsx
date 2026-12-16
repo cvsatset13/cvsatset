@@ -26,7 +26,7 @@ export default function PaketPage() {
       </Link>
       <h1 className="mt-4 text-3xl font-bold text-navy-900">Daftar harga template</h1>
       <p className="mt-2 max-w-2xl text-slate-600">
-        Ini adalah referensi harga. Pemilihan desain dan preview dilakukan di editor, setelah kamu mulai membuat CV. ATS Minimal dapat dipakai dan diunduh gratis tanpa watermark.
+        Pilih desain dan lihat previewnya di editor. ATS Minimal dapat dipakai dan diunduh gratis tanpa watermark. Template Standard dapat dipreview gratis (dengan watermark) dan dibuka dengan sekali bayar.
       </p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
@@ -52,6 +52,21 @@ export default function PaketPage() {
                   </li>
                 ))}
               </ul>
+              <div className="mt-auto pt-5">
+                {kategoriHarga === 'free' && (
+                  <Link href="/buat?template=ats" className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-emerald-400 bg-white px-5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100">
+                    Pakai gratis
+                  </Link>
+                )}
+                {kategoriHarga === 'standard' && (
+                  <>
+                    <Link href="/bayar?paket=express" className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark">
+                      Beli sekarang · {formatRupiah(kategori.harga)}
+                    </Link>
+                    <p className="mt-2 text-center text-xs text-slate-500">Bayar lewat QRIS. Aktif setelah pembayaran diverifikasi admin.</p>
+                  </>
+                )}
+              </div>
             </article>
           );
         })}

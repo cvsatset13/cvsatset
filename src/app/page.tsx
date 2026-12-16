@@ -176,7 +176,7 @@ export default function Beranda() {
             <h2 id="judul-paket" className="mt-2 text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl">
               Harga template
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Ini hanya gambaran harga. Kamu memilih desain satu kali di editor; seluruh desain dapat dipreview di sana, dan ATS Minimal selalu gratis tanpa watermark.</p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Isi CV dan preview selalu gratis. ATS Minimal gratis tanpa watermark; template Standard dipreview dengan watermark, lalu dibuka dengan sekali bayar lewat QRIS (aktif setelah diverifikasi admin).</p>
             <div className="mt-7 grid max-w-2xl gap-4 sm:grid-cols-2">
               {URUTAN_HARGA.map((id) => {
                 const kategori = KATEGORI_HARGA_TEMPLATE[id];
@@ -192,6 +192,14 @@ export default function Beranda() {
                 </article>
                 );
               })}
+            </div>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <TautanMulai href="/buat" className={tombolUtama}>
+                Coba gratis dulu
+              </TautanMulai>
+              <Link href="/paket" className={tombolSekunder}>
+                Lihat harga &amp; beli
+              </Link>
             </div>
           </div>
         </section>
