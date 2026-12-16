@@ -236,10 +236,33 @@ function TampilanBayar() {
       <Link href="/" className="mb-4 block w-fit">
         <Logo />
       </Link>
-      <Link href="/paket" className="text-sm text-brand hover:underline">
-        ← Ganti paket
+      <Link href="/buat" className="text-sm text-brand hover:underline">
+        ← Kembali ke CV
       </Link>
       <h1 className="mt-3 text-2xl font-bold text-navy-900">Pembayaran — {paket.nama}</h1>
+
+      {(status === 'awal' || status === 'salah') && Object.values(PAKET).filter((p) => p.aktif).length > 1 && (
+        <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Pilih paket">
+          {Object.values(PAKET)
+            .filter((p) => p.aktif)
+            .map((p) => (
+              <Link
+                key={p.id}
+                href={`/bayar?paket=${p.id}`}
+                replace
+                aria-current={p.id === paket.id ? 'true' : undefined}
+                className={
+                  p.id === paket.id
+                    ? 'rounded-xl border-2 border-brand bg-brand-soft p-3 text-center'
+                    : 'rounded-xl border border-slate-200 bg-white p-3 text-center hover:border-brand'
+                }
+              >
+                <span className="block text-sm font-semibold text-navy-900">{p.nama}</span>
+                <span className="block text-sm text-slate-600">{formatRupiah(p.harga)}</span>
+              </Link>
+            ))}
+        </div>
+      )}
 
       <div className="mt-4 rounded-xl border border-slate-200 bg-white p-5">
         <div className="flex justify-between text-sm">
@@ -432,10 +455,16 @@ function TampilanBayar() {
   );
 }
 
+// Remount saat paket berganti agar status halaman (pesanan tersimpan, hak lama) dihitung ulang untuk paket baru.
+function IsiBayar() {
+  const params = useSearchParams();
+  return <TampilanBayar key={params.get('paket') || 'express'} />;
+}
+
 export default function BayarPage() {
   return (
     <Suspense fallback={<main className="mx-auto max-w-lg px-4 py-16 text-center text-slate-500">Memuat…</main>}>
-      <TampilanBayar />
+      <IsiBayar />
     </Suspense>
   );
 }
