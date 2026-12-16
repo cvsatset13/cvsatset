@@ -5,7 +5,7 @@ import ContohHasil from '@/components/ContohHasil';
 import IlustrasiMerek from '@/components/IlustrasiMerek';
 import Logo from '@/components/Logo';
 import { LacakKunjungan, TautanMulai } from '@/components/LacakLanding';
-import { formatRupiah } from '@/lib/tipe';
+import { PAKET, formatRupiah } from '@/lib/tipe';
 import { KATEGORI_HARGA_TEMPLATE, TEMPLATE_AKTIF, type KategoriHargaTemplate } from '@/lib/templates';
 import { PROFIL } from '@/lib/profesi';
 
@@ -177,7 +177,7 @@ export default function Beranda() {
               Harga template
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Isi CV dan preview selalu gratis. ATS Minimal gratis tanpa watermark; template Standard dipreview dengan watermark, lalu dibuka dengan sekali bayar lewat QRIS (aktif setelah diverifikasi admin).</p>
-            <div className="mt-7 grid max-w-2xl gap-4 sm:grid-cols-2">
+            <div className="mt-7 grid gap-4 md:grid-cols-3">
               {URUTAN_HARGA.map((id) => {
                 const kategori = KATEGORI_HARGA_TEMPLATE[id];
                 return (
@@ -192,6 +192,14 @@ export default function Beranda() {
                 </article>
                 );
               })}
+              {PAKET.siap_melamar.aktif && (
+                <article className="relative flex flex-col overflow-hidden rounded-2xl border border-brand-300 bg-brand-soft p-5 shadow-[0_8px_30px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5">
+                  <span className="w-fit rounded-full bg-brand px-2.5 py-1 text-xs font-bold tracking-wide text-white">PAKET LENGKAP</span>
+                  <h3 className="mt-3 font-semibold text-navy-900">{PAKET.siap_melamar.nama}</h3>
+                  <p className="mt-2 text-2xl font-extrabold text-navy-900">{formatRupiah(PAKET.siap_melamar.harga)}</p>
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-600">CV plus surat lamaran, isi email lamaran, dan contoh kalimat. Semuanya disusun dari data CV-mu.</p>
+                </article>
+              )}
             </div>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <TautanMulai href="/buat" className={tombolUtama}>

@@ -44,6 +44,9 @@ function TampilanBayar() {
       });
       const data = await res.json();
       if (!res.ok) return false;
+      // Jangan menurunkan hak: bila perangkat sudah punya paket yang lebih tinggi, biarkan hak lama.
+      const lama = muatHak();
+      if (lama && (URUTAN[lama.paket as PaketId] ?? 0) > (URUTAN[data.paket as PaketId] ?? 0)) return true;
       simpanHak({ token: data.token, orderId: data.id, paket: data.paket, disimpanPada: new Date().toISOString() });
       return true;
     } catch {

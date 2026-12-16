@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Logo from '@/components/Logo';
 import { KATEGORI_HARGA_TEMPLATE, TEMPLATE_UTAMA, type KategoriHargaTemplate } from '@/lib/templates';
-import { formatRupiah } from '@/lib/tipe';
+import { PAKET, formatRupiah } from '@/lib/tipe';
 
 // Tingkat tanpa template tidak ditampilkan.
 const URUTAN_KATEGORI = (['free', 'standard', 'premium', 'studio'] as KategoriHargaTemplate[]).filter((id) =>
@@ -71,6 +71,29 @@ export default function PaketPage() {
           );
         })}
       </div>
+
+      {PAKET.siap_melamar.aktif && (
+        <article className="mt-4 rounded-2xl border border-brand-200 bg-brand-soft p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span className="rounded-full bg-brand px-2.5 py-1 text-xs font-bold tracking-wide text-white">PAKET LENGKAP</span>
+              <h2 className="mt-3 text-lg font-semibold text-navy-900">{PAKET.siap_melamar.nama}</h2>
+            </div>
+            <p className="text-2xl font-extrabold text-navy-900">{formatRupiah(PAKET.siap_melamar.harga)}</p>
+          </div>
+          <ul className="mt-3 space-y-1 text-sm text-slate-700">
+            {PAKET.siap_melamar.fitur.map((f) => (
+              <li key={f}>✓ {f}</li>
+            ))}
+          </ul>
+          <Link
+            href="/bayar?paket=siap_melamar"
+            className="mt-5 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark sm:w-auto"
+          >
+            Beli paket lengkap · {formatRupiah(PAKET.siap_melamar.harga)}
+          </Link>
+        </article>
+      )}
 
       <Link href="/buat" className="mt-8 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark">
         Buat CV gratis

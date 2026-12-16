@@ -76,6 +76,8 @@ export default function UnduhPage() {
   // Berdasarkan kecocokan isi dengan preset (bukan penanda yang bisa mati saat nama diganti).
   const masihContoh = !!cv && sisaContoh(cv).length > 0;
   const adaKurung = /\[[^\]]*\]/.test(`${teksSurat}\n${emailIsi}\n${cv?.ringkasan ?? ''}`);
+  // Surat yang masih berisi tanda [ ] belum siap dikirim, jadi unduhan surat dikunci sampai diisi atau dihapus.
+  const kurungSurat = /\[[^\]]*\]/.test(teksSurat);
 
   async function pulihkan(id: string) {
     setMemulihkan(true);
@@ -110,6 +112,7 @@ export default function UnduhPage() {
   async function jalankan(jenis: 'pdf' | 'jpeg' | 'surat') {
     if (!cv || (!hak && !gratis)) return;
     if (jenis === 'surat' && !hak) return;
+    if (jenis === 'surat' && kurungSurat) return;
     if (jenis !== 'surat' && perluUpgrade) return;
     setSibuk(jenis);
     setPesan('');
@@ -301,13 +304,18 @@ export default function UnduhPage() {
             {punyaSurat && (
               <button
                 onClick={() => jalankan('surat')}
-                disabled={!!sibuk || masihContoh}
+                disabled={!!sibuk || masihContoh || kurungSurat}
                 className="min-h-[52px] w-full rounded-xl bg-navy-900 px-6 py-3.5 font-semibold text-white hover:bg-navy-800 disabled:opacity-60"
               >
                 {sibuk === 'surat' ? 'Menyiapkan surat…' : 'Unduh PDF Surat Lamaran'}
               </button>
             )}
           </div>
+          {punyaSurat && kurungSurat && (
+            <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              Unduhan surat terkunci selama teks surat masih berisi tanda [ ]. Lengkapi datanya di editor, atau ubah langsung di kolom &quot;Teks surat&quot; di bawah.
+            </p>
+          )}
           <p className="mt-2 text-xs text-slate-500">
             PDF adalah format utama untuk portal pekerjaan; JPEG untuk berbagi visual. CV lebih dari satu halaman menghasilkan satu JPEG per halaman.
           </p>

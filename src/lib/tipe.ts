@@ -124,7 +124,7 @@ export const PAKET: Record<PaketId, InfoPaket> = {
     id: 'siap_melamar',
     nama: 'Siap Melamar',
     harga: 9900,
-    aktif: false, // belum ditawarkan; aktifkan lagi bila paket surat lamaran sudah siap dijual
+    aktif: true,
     fitur: [
       'Seluruh fasilitas CV Express',
       'Surat lamaran sesuai posisi yang dituju',
