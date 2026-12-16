@@ -8,6 +8,7 @@ import Logo from '@/components/Logo';
 import PreviewSheet, { type StatusSheet } from '@/components/PreviewSheet';
 import { useKonfirmasi } from '@/components/Konfirmasi';
 import { useToast } from '@/components/Toast';
+import { hitungKemajuan, type InfoBagian } from '@/lib/kemajuan';
 import { BagianKunci, CvData, RiwayatItem, TemplateId, UID, cvKosong } from '@/lib/tipe';
 import { BANTUAN_UMUM, PENGALAMAN_ALTERNATIF, bantuanRingkasan, kerangkaRingkasan, periksaCv, saranKeterampilan } from '@/lib/bantuanKonten';
 import {
@@ -106,6 +107,15 @@ const HapusCtx = createContext<{ item: (bagian: BagianDaftar, id: string, label:
   item: () => {},
   keterampilan: () => {},
 });
+
+// Status tiap kartu akordeon (lengkap, sebagian, kosong) beserta ringkasan isinya. Dihitung di BuatPage dari CV (lib/kemajuan.ts).
+const StatusCtx = createContext<Record<string, InfoBagian>>({});
+const LENCANA: Record<InfoBagian['status'], string> = {
+  lengkap: 'bg-emerald-100 text-emerald-800',
+  lewat: 'bg-emerald-100 text-emerald-800',
+  sebagian: 'bg-amber-100 text-amber-900',
+  kosong: 'bg-slate-100 text-slate-600',
+};
 
 // Petunjuk contoh: saat pengguna mengetuk teks CONTOH di preview, isian yang difokuskan memang kosong (contoh tidak ikut ke data asli).
 // Teks contohnya ditampilkan sebagai placeholder abu-abu + keterangan singkat, supaya pengguna tidak mengira teksnya hilang.
@@ -287,6 +297,8 @@ export default function BuatPage() {
   const hasilPeriksa = useMemo(() => periksaCv(cv), [cv]);
   // Isi contoh (fiktif) yang masih tersisa di CV; dihitung dari kecocokan isi, bukan dari penanda yang bisa mati.
   const sisaCv = useMemo(() => sisaContoh(cv), [cv]);
+  // Status per kartu dan persen kemajuan; memakai hasil periksaCv yang sama dengan kartu "Cek kelengkapan".
+  const kemajuan = useMemo(() => hitungKemajuan(cv, hasilPeriksa), [cv, hasilPeriksa]);
   const ubah = <K extends keyof CvData>(kunci: K, nilai: CvData[K]) => setCv((c) => ({ ...c, [kunci]: nilai }));
 
   const hapusItem = useCallback(
@@ -491,6 +503,11 @@ export default function BuatPage() {
     fokusField(fBaru);
   }
 
+  function keCekKelengkapan() {
+    const kurangGerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('cek-kelengkapan')?.scrollIntoView({ behavior: kurangGerak ? 'auto' : 'smooth', block: 'start' });
+  }
+
   function bukaSheet() {
     setSheetPernah(true);
     setSheet('separuh');
@@ -540,6 +557,7 @@ export default function BuatPage() {
     <AkordeonCtx.Provider value={{ terbuka, buka, subBuka }}>
     <PetunjukCtx.Provider value={nilaiPetunjuk}>
     <HapusCtx.Provider value={nilaiHapus}>
+    <StatusCtx.Provider value={kemajuan.bagian}>
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_right,_#dbeafe_0,_transparent_30%),linear-gradient(180deg,_#f8fbff_0%,_#f6f9fe_42%,_#edf4ff_100%)] pb-28 lg:pb-8">
       {/* BILAH ATAS */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 px-4 py-3 shadow-[0_1px_0_rgba(15,23,42,0.03)] backdrop-blur">
@@ -557,6 +575,17 @@ export default function BuatPage() {
           >
             {tautanAksi.label}
           </Link>
+        </div>
+        <div
+          role="progressbar"
+          aria-label="Kemajuan pengisian CV"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={kemajuan.persen}
+          aria-valuetext={kemajuan.teks}
+          className="absolute inset-x-0 bottom-0 h-1 bg-brand-100"
+        >
+          <div className="h-full bg-brand transition-[width] duration-300" style={{ width: `${kemajuan.persen}%` }} />
         </div>
       </header>
 
@@ -620,7 +649,16 @@ export default function BuatPage() {
         <section className={tab === 'isi' ? 'w-full min-w-0 lg:w-[47%]' : 'hidden min-w-0 lg:block lg:w-[47%]'} aria-label="Isi data CV">
           <div className="rounded-2xl border border-slate-200/90 bg-white/80 p-3 shadow-[0_8px_30px_rgba(15,23,42,0.05)] backdrop-blur-sm sm:p-4">
           <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-dark">Langkah demi langkah</p><h2 className="mt-0.5 font-bold text-navy-900">Isi data CV</h2></div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-dark">Langkah demi langkah</p>
+              <h2 className="mt-0.5 font-bold text-navy-900">Isi data CV</h2>
+              <p className="mt-1 text-xs text-slate-600">{kemajuan.teks}</p>
+              {!hasilPeriksa.lengkap && (
+                <button type="button" onClick={keCekKelengkapan} className="min-h-[40px] text-xs font-semibold text-brand-dark underline">
+                  Lihat {hasilPeriksa.rinci.length} saran
+                </button>
+              )}
+            </div>
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">Gratis</span>
           </div>
           <p className="text-xs leading-relaxed text-slate-500">
@@ -714,7 +752,7 @@ export default function BuatPage() {
           </Kartu>
 
           {/* PEMERIKSAAN */}
-          <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+          <div id="cek-kelengkapan" className="mt-4 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4">
             <h2 className="font-semibold text-navy-900">Cek kelengkapan</h2>
             {hasilPeriksa.lengkap ? (
               <p className="mt-2 text-sm text-brand-dark">Isi CV terlihat lengkap. Cek preview, lalu pilih paket kapan pun kamu siap.</p>
@@ -921,6 +959,7 @@ export default function BuatPage() {
         </div>
       </nav>
     </div>
+    </StatusCtx.Provider>
     </HapusCtx.Provider>
     </PetunjukCtx.Provider>
     </AkordeonCtx.Provider>
@@ -997,6 +1036,9 @@ function Kartu({ judul, id, aksi, children }: { judul: string; id?: string; aksi
   const urutan = URUTAN_BAGIAN.indexOf(kunci);
   const berikut = urutan >= 0 && urutan < URUTAN_BAGIAN.length - 1 ? URUTAN_BAGIAN[urutan + 1] : null;
   const dibuka = terbuka === kunci;
+  const info = useContext(StatusCtx)[kunci];
+  const selesai = info?.status === 'lengkap' || info?.status === 'lewat';
+  const lingkaran = selesai ? 'bg-emerald-600 text-white' : dibuka ? 'bg-brand text-white' : info?.status === 'sebagian' ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-500';
   return (
     <section id={id} data-kunci={kunci} className={`mt-3 scroll-mt-24 overflow-hidden rounded-xl border bg-white transition-shadow ${dibuka ? 'border-brand-200 shadow-[0_8px_22px_rgba(10,102,245,0.09)]' : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'}`}>
       <div className="flex items-center gap-2 pr-3">
@@ -1006,11 +1048,16 @@ function Kartu({ judul, id, aksi, children }: { judul: string; id?: string; aksi
           aria-expanded={dibuka}
           className="flex min-h-[58px] flex-1 items-center gap-2 px-4 py-3 text-left"
         >
-          <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${dibuka ? 'bg-brand text-white' : 'bg-slate-100 text-slate-500'}`}>
-            {urutan >= 0 ? urutan + 1 : '•'}
+          <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${lingkaran}`}>
+            {selesai ? '✓' : urutan >= 0 ? urutan + 1 : '•'}
           </span>
-          <span className="font-semibold text-navy-900">{judul}</span>
-          <span aria-hidden="true" className={`ml-auto text-xs text-slate-500 transition-transform ${dibuka ? 'rotate-180' : ''}`}>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-navy-900">{judul}</span>
+            {info?.ringkas && !dibuka && <span className="block truncate text-xs text-slate-600">{info.ringkas}</span>}
+          </span>
+          {/* Di HP, saat kartu terbuka dan punya kontrol di header, lencana disembunyikan agar judul tidak terhimpit. */}
+          {info && <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${LENCANA[info.status]} ${dibuka && aksi ? 'hidden sm:inline-block' : ''}`}>{info.label}</span>}
+          <span aria-hidden="true" className={`text-xs text-slate-500 transition-transform ${dibuka ? 'rotate-180' : ''}`}>
             ▼
           </span>
         </button>
