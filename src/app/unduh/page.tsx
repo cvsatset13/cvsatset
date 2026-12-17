@@ -6,9 +6,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import Logo from '@/components/Logo';
+import BannerAkses from '@/components/BannerAkses';
 import { useKonfirmasi } from '@/components/Konfirmasi';
 import { CvData, PAKET, PaketId } from '@/lib/tipe';
-import { HakAkses, muatCv, muatHak, simpanHak } from '@/lib/penyimpanan';
+import { HakAkses, muatCv, muatHak, simpanHak, sisaHariAkses } from '@/lib/penyimpanan';
 import { bolehPakaiTemplate, infoTemplate, templateGratis } from '@/lib/templates';
 import { contohKalimat, GayaSurat, susunEmail, susunSurat } from '@/lib/suratLamaran';
 import { periksaCv } from '@/lib/bantuanKonten';
@@ -95,11 +96,19 @@ export default function UnduhPage() {
         setGalat(
           res.status === 402
             ? 'Pembayaran untuk nomor ini belum terverifikasi. Jika sudah membayar, tunggu admin memverifikasi lalu coba lagi.'
-            : d.error || 'Gagal memulihkan akses.'
+            : res.status === 410
+              ? 'Masa akses 7 hari untuk nomor referensi ini sudah berakhir. Buat pesanan baru jika masih perlu mengunduh.'
+              : d.error || 'Gagal memulihkan akses.'
         );
         return;
       }
-      const baru: HakAkses = { token: d.token, orderId: d.id, paket: d.paket, disimpanPada: new Date().toISOString() };
+      const baru: HakAkses = {
+        token: d.token,
+        orderId: d.id,
+        paket: d.paket,
+        disimpanPada: new Date().toISOString(),
+        ...(typeof d.berlakuSampai === 'string' ? { berlakuSampai: d.berlakuSampai } : {}),
+      };
       simpanHak(baru);
       setHak(baru);
       setPesan('Akses berhasil dipulihkan di perangkat ini.');
@@ -129,7 +138,11 @@ export default function UnduhPage() {
       const hasil = await ambilPdf(body);
       // Server memberi watermark bila token tidak sah — jangan tawarkan berkas bermarka sebagai hasil akhir.
       if (hasil.watermark) {
-        setGalat('Hak akses di perangkat ini tidak sah. Pulihkan akses dengan nomor referensi pesananmu di bawah.');
+        setGalat(
+          hasil.aksesBerakhir
+            ? 'Masa akses 7 hari untuk pesanan ini sudah berakhir. Buat pesanan baru jika masih perlu mengunduh.'
+            : 'Hak akses di perangkat ini tidak sah. Pulihkan akses dengan nomor referensi pesananmu di bawah.'
+        );
         return;
       }
       if (jenis === 'jpeg') {
@@ -213,6 +226,7 @@ export default function UnduhPage() {
 
   /* ------------------------------ Punya akses ------------------------------ */
   const infoPaket = hak ? PAKET[hak.paket as PaketId] : null;
+  const aksesBerakhir = sisaHariAkses(hak) === 0;
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
@@ -223,6 +237,7 @@ export default function UnduhPage() {
         ← Kembali ke editor (revisi tanpa biaya)
       </Link>
       <h1 className="mt-3 text-2xl font-bold text-navy-900">Unduh dokumen</h1>
+      {hak && <BannerAkses hak={hak} className="mt-3" />}
       {hak ? (
         <>
           <p className="mt-1 text-sm text-slate-600">
@@ -233,7 +248,7 @@ export default function UnduhPage() {
             <button onClick={() => salin(hak.orderId, 'Nomor referensi')} className="font-semibold text-brand underline">
               Salin
             </button>{' '}
-            — simpan untuk memulihkan akses di HP/browser lain. Revisi dan unduh ulang tidak dikenai biaya tambahan.
+            — simpan untuk memulihkan akses di HP/browser lain. Revisi dan unduh ulang tidak dikenai biaya tambahan selama 7 hari sejak pembayaran disetujui.
           </p>
         </>
       ) : (
@@ -291,14 +306,14 @@ export default function UnduhPage() {
           <div className="mt-6 space-y-3">
             <button
               onClick={() => jalankan('pdf')}
-              disabled={!!sibuk || masihContoh || perluUpgrade}
+              disabled={!!sibuk || masihContoh || perluUpgrade || (aksesBerakhir && !gratis)}
               className="min-h-[52px] w-full rounded-xl bg-brand px-6 py-3.5 font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
             >
               {sibuk === 'pdf' ? 'Menyiapkan PDF…' : 'Unduh PDF CV (teks dapat diseleksi) — untuk melamar'}
             </button>
             <button
               onClick={() => jalankan('jpeg')}
-              disabled={!!sibuk || masihContoh || perluUpgrade}
+              disabled={!!sibuk || masihContoh || perluUpgrade || (aksesBerakhir && !gratis)}
               className="min-h-[52px] w-full rounded-xl border-2 border-brand px-6 py-3.5 font-semibold text-brand hover:bg-brand-soft disabled:opacity-60"
             >
               {sibuk === 'jpeg' ? 'Menyiapkan JPEG…' : 'Unduh JPEG HD — untuk dibagikan (WhatsApp)'}
@@ -306,7 +321,7 @@ export default function UnduhPage() {
             {punyaSurat && (
               <button
                 onClick={() => jalankan('surat')}
-                disabled={!!sibuk || masihContoh || kurungSurat}
+                disabled={!!sibuk || masihContoh || kurungSurat || aksesBerakhir}
                 className="min-h-[52px] w-full rounded-xl bg-navy-900 px-6 py-3.5 font-semibold text-white hover:bg-navy-800 disabled:opacity-60"
               >
                 {sibuk === 'surat' ? 'Menyiapkan surat…' : 'Unduh PDF Surat Lamaran'}

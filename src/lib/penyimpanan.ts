@@ -15,6 +15,16 @@ export interface HakAkses {
   orderId: string;
   paket: string;
   disimpanPada: string;
+  // Batas akhir masa akses (ISO). Tidak ada pada hak lama (tanpa batas waktu).
+  berlakuSampai?: string;
+}
+
+/** Sisa hari akses (dibulatkan ke atas). null = tanpa batas (hak lama); 0 = sudah berakhir. */
+export function sisaHariAkses(hak: HakAkses | null, sekarang = Date.now()): number | null {
+  if (!hak?.berlakuSampai) return null;
+  const t = new Date(hak.berlakuSampai).getTime();
+  if (!Number.isFinite(t)) return null;
+  return Math.max(0, Math.ceil((t - sekarang) / 86_400_000));
 }
 
 function amanGet(kunci: string): string | null {
@@ -81,7 +91,9 @@ export function muatHak(): HakAkses | null {
   if (!raw) return null;
   try {
     const h = JSON.parse(raw) as HakAkses;
-    return h && typeof h.token === 'string' && typeof h.orderId === 'string' ? h : null;
+    if (!h || typeof h.token !== 'string' || typeof h.orderId !== 'string') return null;
+    if (h.berlakuSampai !== undefined && typeof h.berlakuSampai !== 'string') delete h.berlakuSampai;
+    return h;
   } catch {
     return null;
   }

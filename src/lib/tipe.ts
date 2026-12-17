@@ -116,7 +116,7 @@ export const PAKET: Record<PaketId, InfoPaket> = {
       'Semua template Standard',
       'Ekspor PDF (teks dapat diseleksi)',
       'Ekspor JPEG HD',
-      'Revisi & unduh ulang tanpa biaya tambahan',
+      'Revisi & unduh ulang tanpa biaya tambahan selama 7 hari',
       'Tanpa registrasi, tanpa langganan',
     ],
   },

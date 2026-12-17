@@ -13,6 +13,8 @@ export interface HasilPdf {
   watermark: boolean;
   // true bila foto bermasalah sehingga PDF dibuat tanpa foto.
   fotoDilewati: boolean;
+  // true bila watermark muncul karena masa akses (token sah) sudah habis, bukan karena token palsu.
+  aksesBerakhir: boolean;
 }
 
 export async function muatPdfJs() {
@@ -41,6 +43,7 @@ export async function ambilPdf(body: unknown, signal?: AbortSignal): Promise<Has
     data: await res.arrayBuffer(),
     watermark: res.headers.get('x-watermark') === '1',
     fotoDilewati: res.headers.get('x-foto-dilewati') === '1',
+    aksesBerakhir: res.headers.get('x-akses-berakhir') === '1',
   };
 }
 

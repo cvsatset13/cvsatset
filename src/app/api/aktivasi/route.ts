@@ -3,7 +3,7 @@
 // Juga dipakai untuk memulihkan akses di perangkat lain memakai nomor referensi pesanan.
 import { NextRequest, NextResponse } from 'next/server';
 import { GalatToko, ambilPesanan } from '@/lib/toko';
-import { buatToken } from '@/lib/hakAkses';
+import { batasAkses, buatToken } from '@/lib/hakAkses';
 import { batasi, ipKlien, tolakLaju } from '@/lib/batasLaju';
 
 export const runtime = 'nodejs';
@@ -29,8 +29,21 @@ export async function POST(req: NextRequest) {
       // Status masih menunggu/gagal/kedaluwarsa: hak ekspor TIDAK dibuka.
       return NextResponse.json({ error: 'Pembayaran belum terverifikasi.', status: pesanan.status }, { status: 402 });
     }
-    const token = buatToken(pesanan.id, pesanan.paket);
-    return NextResponse.json({ token, paket: pesanan.paket, id: pesanan.id });
+    // Masa akses dihitung dari waktu pesanan disetujui (`diperbarui` tidak berubah lagi sesudah status berhasil),
+    // jadi memanggil ulang atau memulihkan di perangkat lain tidak memperpanjangnya.
+    const batas = batasAkses(pesanan.diperbarui);
+    if (!Number.isFinite(batas)) {
+      console.error('[aktivasi] waktu persetujuan pesanan tidak terbaca:', pesanan.id);
+      return NextResponse.json({ error: 'Terjadi kesalahan di server.' }, { status: 500 });
+    }
+    if (batas <= Date.now()) {
+      return NextResponse.json(
+        { error: 'Masa akses pesanan ini sudah berakhir. Buat pesanan baru jika masih perlu mengunduh.', status: 'akses_berakhir', berakhirPada: new Date(batas).toISOString() },
+        { status: 410 }
+      );
+    }
+    const token = buatToken(pesanan.id, pesanan.paket, batas);
+    return NextResponse.json({ token, paket: pesanan.paket, id: pesanan.id, berlakuSampai: new Date(batas).toISOString() });
   } catch (e) {
     if (e instanceof GalatToko) {
       return NextResponse.json({ error: 'Sistem pesanan sedang bermasalah. Coba lagi sebentar lagi.' }, { status: 503 });
