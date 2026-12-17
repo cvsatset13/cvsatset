@@ -5,6 +5,7 @@ import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, 
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import Logo from '@/components/Logo';
+import BannerAkses from '@/components/BannerAkses';
 import PreviewSheet, { type StatusSheet } from '@/components/PreviewSheet';
 import { useKonfirmasi } from '@/components/Konfirmasi';
 import { useToast } from '@/components/Toast';
@@ -24,6 +25,7 @@ import {
   simpanCv,
   simpanCvSebelumnya,
   simpanFotoAsli,
+  sisaHariAkses,
 } from '@/lib/penyimpanan';
 import { cvKosongIsi } from '@/lib/validasi';
 import { cariTarget } from '@/lib/peta-ketuk';
@@ -215,7 +217,9 @@ export default function BuatPage() {
     sudahInit.current = true;
 
     const tersimpan = muatCv();
-    const hak = muatHak();
+    // Hak yang masa aksesnya sudah habis diperlakukan seperti tidak ada hak: preview ber-watermark, tombol mengarah ke pembayaran.
+    const hakTersimpan = muatHak();
+    const hak = hakTersimpan && sisaHariAkses(hakTersimpan) !== 0 ? hakTersimpan : null;
     setToken(hak?.token ?? null);
     setPaketHak(hak?.paket ?? null);
 
@@ -590,6 +594,12 @@ export default function BuatPage() {
       </header>
 
       <div className="mx-auto max-w-7xl space-y-2 px-4 pt-4" aria-live="polite">
+        <BannerAkses
+          onAktif={(h) => {
+            setToken(h.token);
+            setPaketHak(h.paket);
+          }}
+        />
         {sisaCv.length > 0 && (
           <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
             <strong>Masih ada isian CONTOH di CV-mu.</strong> Isinya fiktif. Ganti dengan informasi milikmu atau hapus. Jangan menulis

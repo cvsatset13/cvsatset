@@ -6,12 +6,15 @@ import Link from 'next/link';
 import Logo from '@/components/Logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PAKET, PaketId, formatRupiah } from '@/lib/tipe';
-import { hapusPesanan, muatHak, muatPesanan, simpanHak, simpanPesanan } from '@/lib/penyimpanan';
+import { hapusPesanan, muatHak, muatPesanan, simpanPesanan, sisaHariAkses } from '@/lib/penyimpanan';
+import { URUTAN_PAKET, aktifkanPesanan } from '@/lib/aktivasiKlien';
+import LangkahBayar from '@/components/bayar/LangkahBayar';
+import KartuQris from '@/components/bayar/KartuQris';
+import KonfirmasiBayar from '@/components/bayar/KonfirmasiBayar';
+import TombolSalin from '@/components/bayar/TombolSalin';
 import { catatEvent } from '@/lib/analitik';
 
 type StatusHal = 'memuat' | 'awal' | 'membuat' | 'menunggu' | 'berhasil' | 'gagal' | 'kedaluwarsa' | 'salah';
-
-const URUTAN: Record<PaketId, number> = { express: 1, siap_melamar: 2, profesional: 3 };
 
 function TampilanBayar() {
   const params = useSearchParams();
@@ -30,42 +33,27 @@ function TampilanBayar() {
   const [jedaSimulasi, setJedaSimulasi] = useState(false);
   const [catatan, setCatatan] = useState('');
   const [catatanTerkirim, setCatatanTerkirim] = useState(false);
-  const [qrisGagal, setQrisGagal] = useState(false);
   const [sisaMenit, setSisaMenit] = useState<number | null>(null);
   const sudahInit = useRef(false);
 
-  const aktifkanHak = useCallback(async (id: string) => {
-    // Verifikasi + token selalu dari server; nilai di browser tidak dipercaya.
-    try {
-      const res = await fetch('/api/aktivasi', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ id }),
-      });
-      const data = await res.json();
-      if (!res.ok) return false;
-      // Jangan menurunkan hak: bila perangkat sudah punya paket yang lebih tinggi, biarkan hak lama.
-      const lama = muatHak();
-      if (lama && (URUTAN[lama.paket as PaketId] ?? 0) > (URUTAN[data.paket as PaketId] ?? 0)) return true;
-      simpanHak({ token: data.token, orderId: data.id, paket: data.paket, disimpanPada: new Date().toISOString() });
-      return true;
-    } catch {
-      return false;
-    }
-  }, []);
-
   const tanganiBerhasil = useCallback(
     async (id: string) => {
-      const ok = await aktifkanHak(id);
-      if (ok) {
+      const hasil = await aktifkanPesanan(id);
+      if (hasil === 'ok') {
         catatEvent('pembayaran_berhasil');
         setStatus('berhasil');
+      } else if (hasil === 'berakhir') {
+        // Pesanan lama yang masa aksesnya habis: lupakan supaya pembeli bisa memesan lagi.
+        hapusPesanan();
+        setOrderId('');
+        setStatus('awal');
+        setPesan('Masa akses pesanan sebelumnya sudah berakhir. Buat pesanan baru jika masih perlu mengunduh.');
       } else {
         setStatus('salah');
         setPesan('Pembayaran terverifikasi tetapi aktivasi gagal. Buka halaman Unduh dan masukkan nomor referensimu untuk memulihkan akses.');
       }
     },
-    [aktifkanHak]
+    []
   );
 
   // Saat halaman dibuka: cek apakah sudah punya paket yang sama/lebih tinggi, atau ada pesanan menunggu yang bisa dilanjutkan.
@@ -77,7 +65,7 @@ function TampilanBayar() {
       return;
     }
     const hak = muatHak();
-    if (hak && URUTAN[hak.paket as PaketId] >= URUTAN[paketId]) {
+    if (hak && sisaHariAkses(hak) !== 0 && URUTAN_PAKET[hak.paket as PaketId] >= URUTAN_PAKET[paketId]) {
       setSudahPunya(true);
     }
     const tersimpan = muatPesanan();
@@ -230,6 +218,7 @@ function TampilanBayar() {
   // Selama menunggu, tampilkan nominal persis dari server (termasuk kode unik); selain itu harga paket.
   const totalTampil = status === 'menunggu' && jumlah !== null ? jumlah : paket.harga;
   const kodeUnik = totalTampil - paket.harga;
+  const tahap = status === 'berhasil' ? 3 : status === 'menunggu' ? 2 : 1;
 
   return (
     <main className="mx-auto max-w-lg px-4 py-10">
@@ -240,6 +229,7 @@ function TampilanBayar() {
         ← Kembali ke CV
       </Link>
       <h1 className="mt-3 text-2xl font-bold text-navy-900">Pembayaran — {paket.nama}</h1>
+      <LangkahBayar tahap={tahap} />
 
       {(status === 'awal' || status === 'salah') && Object.values(PAKET).filter((p) => p.aktif).length > 1 && (
         <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Pilih paket">
@@ -321,86 +311,41 @@ function TampilanBayar() {
 
       {status === 'menunggu' && (
         <div className="mt-6 space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 text-center">
-            <p className="text-xs uppercase tracking-wide text-slate-500">Nomor referensi — simpan nomor ini</p>
-            <p className="mt-1 break-all font-mono text-lg font-semibold">{orderId}</p>
-            {sisaMenit !== null && (
-              <p className="mt-1 text-xs text-slate-500">
-                Batas pembayaran:{' '}
-                {sisaMenit >= 60 ? `${Math.floor(sisaMenit / 60)} jam ${sisaMenit % 60} menit lagi` : `${sisaMenit} menit lagi`}
-              </p>
-            )}
+          {penyedia === 'manual' && (
+            <>
+              <KartuQris orderId={orderId} total={totalTampil} kodeUnik={kodeUnik} sisaMenit={sisaMenit} />
+              <KonfirmasiBayar
+                orderId={orderId}
+                total={totalTampil}
+                catatan={catatan}
+                terkirim={catatanTerkirim}
+                onUbah={(v) => {
+                  setCatatan(v);
+                  setCatatanTerkirim(false);
+                }}
+                onKirim={kirimKonfirmasi}
+              />
+            </>
+          )}
 
-            {penyedia === 'manual' && (
-              <>
-                <p className="mt-4 text-sm text-slate-600">Scan QRIS ini dengan aplikasi pembayaran apa pun (e-wallet atau m-banking):</p>
-                {qrisGagal ? (
-                  <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-                    Gambar QRIS belum tersedia di server. Pemilik situs perlu menaruh file QRIS di public/qris-statis.png.
-                  </p>
-                ) : (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src="/qris-statis.png"
-                      alt="QRIS pembayaran"
-                      onError={() => setQrisGagal(true)}
-                      className="mx-auto mt-3 w-64 max-w-full rounded-lg border border-slate-200"
-                    />
-                    <a href="/qris-statis.png" download="qris-cvsatset.png" className="mt-2 inline-block min-h-[44px] text-sm font-semibold text-brand underline">
-                      Simpan gambar QRIS ke HP
-                    </a>
-                  </>
-                )}
-                <p className="mt-2 text-sm font-semibold">Masukkan nominal tepat {formatRupiah(totalTampil)}</p>
-                {kodeUnik > 0 && (
-                  <p className="mt-1 text-xs text-slate-500">
-                    Sudah termasuk kode unik {formatRupiah(kodeUnik)}. Mohon jangan dibulatkan agar pembayaranmu terdeteksi.
-                  </p>
-                )}
-
-                <div className="mt-4 rounded-lg bg-slate-50 p-3 text-left">
-                  <label className="block text-xs font-medium text-slate-600">
-                    Sudah membayar? Tulis nama pengirim / nama e-wallet (agar admin mudah mencocokkan)
-                    <input
-                      value={catatan}
-                      onChange={(e) => {
-                        setCatatan(e.target.value);
-                        setCatatanTerkirim(false);
-                      }}
-                      maxLength={120}
-                      placeholder="mis. Rina K. / DANA 0812…89"
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base text-slate-900 sm:text-sm"
-                    />
-                  </label>
-                  <button
-                    onClick={kirimKonfirmasi}
-                    disabled={!catatan.trim() || catatanTerkirim}
-                    className="mt-2 min-h-[44px] w-full rounded-lg bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50"
-                  >
-                    {catatanTerkirim ? 'Catatan terkirim ✓' : 'Saya sudah bayar'}
-                  </button>
-                  <p className="mt-2 text-xs text-slate-500">
-                    Pembayaran baru aktif setelah admin memverifikasi mutasi. Halaman ini memeriksa status otomatis — kamu juga bisa menutupnya dan kembali
-                    nanti; pesanan ini akan dilanjutkan.
-                  </p>
-                </div>
-              </>
-            )}
-
-            {penyedia === 'simulasi' && (
+          {penyedia === 'simulasi' && (
+            <div className="rounded-xl border border-slate-200 bg-white p-5 text-center">
+              <p className="text-xs text-slate-500">Nomor referensi, simpan nomor ini</p>
+              <p className="mt-1 break-all font-mono text-lg font-semibold">{orderId}</p>
+              <TombolSalin teks={orderId} label="nomor referensi" className="mt-2" />
               <div className="mt-4 rounded-lg bg-amber-50 p-3 text-left text-sm">
-                <p className="font-semibold text-amber-800">MODE SIMULASI (khusus pengembangan)</p>
+                <p className="font-semibold text-amber-800">Mode simulasi (khusus pengembangan)</p>
                 <p className="mt-1 text-amber-700">Tidak ada pembayaran nyata. Gunakan tombol di bawah untuk mensimulasikan hasil pembayaran.</p>
               </div>
-            )}
-            <p className="mt-4 animate-pulse text-sm text-slate-500">Memeriksa status pembayaran…</p>
-            {pesan && (
-              <p role="alert" className="mt-2 text-sm text-red-600">
-                {pesan}
-              </p>
-            )}
-          </div>
+            </div>
+          )}
+
+          <p className="animate-pulse text-center text-sm text-slate-500">Memeriksa status pembayaran…</p>
+          {pesan && (
+            <p role="alert" className="text-center text-sm text-red-600">
+              {pesan}
+            </p>
+          )}
 
           {penyedia === 'simulasi' && (
             <div className="grid grid-cols-3 gap-2">
@@ -422,7 +367,7 @@ function TampilanBayar() {
         <div className="mt-6 rounded-xl border border-brand bg-brand-soft p-6 text-center" role="status">
           <p className="text-3xl">✅</p>
           <h2 className="mt-2 text-lg font-bold text-brand-dark">Pembayaran berhasil!</h2>
-          <p className="mt-1 text-sm text-slate-700">Fasilitas {paket.nama} sudah aktif. Watermark hilang dan dokumen siap diunduh.</p>
+          <p className="mt-1 text-sm text-slate-700">Fasilitas {paket.nama} sudah aktif. Watermark hilang dan dokumen siap diunduh. Akses berlaku 7 hari sejak pembayaran disetujui.</p>
           <p className="mt-2 text-xs text-slate-600">
             Simpan nomor referensi <span className="font-mono">{orderId}</span> untuk memulihkan akses di perangkat lain.
           </p>
