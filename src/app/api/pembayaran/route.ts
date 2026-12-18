@@ -2,7 +2,8 @@
 // Nominal SELALU ditentukan server dari paket; nilai dari browser tidak dipercaya.
 import { NextRequest, NextResponse } from 'next/server';
 import { PAKET, PaketId } from '@/lib/tipe';
-import { GalatToko, ambilPesanan, buatPesanan, penyediaAktif } from '@/lib/toko';
+import { GalatToko, Pesanan, ambilPesanan, buatPesanan, penyediaAktif, ubahStatus } from '@/lib/toko';
+import { infoBayarPublik, siapkanQr, tanggapiGalatQr } from '@/lib/qrisPesanan';
 import { batasi, ipKlien, tolakLaju } from '@/lib/batasLaju';
 
 export const runtime = 'nodejs';
@@ -40,19 +41,37 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let pesanan: Pesanan;
   try {
-    const pesanan = await buatPesanan(paket.id, paket.harga, penyedia);
-    return NextResponse.json({
-      id: pesanan.id,
-      paket: pesanan.paket,
-      jumlah: pesanan.jumlah,
-      status: pesanan.status,
-      penyedia,
-      kedaluwarsa: pesanan.kedaluwarsa,
-    });
+    pesanan = await buatPesanan(paket.id, paket.harga, penyedia);
   } catch (e) {
     return tanggapiGalat(e);
   }
+
+  // Jalur gateway: minta QR dinamis ke iPaymu. Bila gagal, pesanan yang baru dibuat ditandai gagal supaya tidak
+  // menggantung tanpa info bayar, dan pembeli mendapat pesan ramah (pesan mentah iPaymu tidak diteruskan).
+  if (penyedia === 'ipaymu') {
+    try {
+      pesanan = await siapkanQr(pesanan, req.nextUrl.origin);
+    } catch (e) {
+      try {
+        await ubahStatus(pesanan.id, 'gagal', ['menunggu']);
+      } catch (e2) {
+        console.error('[pembayaran] gagal menandai pesanan gagal:', e2);
+      }
+      return tanggapiGalatQr(e) ?? tanggapiGalat(e);
+    }
+  }
+
+  return NextResponse.json({
+    id: pesanan.id,
+    paket: pesanan.paket,
+    jumlah: pesanan.jumlah,
+    status: pesanan.status,
+    penyedia,
+    kedaluwarsa: pesanan.kedaluwarsa,
+    ...(penyedia === 'ipaymu' && pesanan.status === 'menunggu' ? { bayar: infoBayarPublik(pesanan) } : {}),
+  });
 }
 
 export async function GET(req: NextRequest) {
@@ -74,6 +93,8 @@ export async function GET(req: NextRequest) {
       penyedia: pesanan.penyedia,
       kedaluwarsa: pesanan.kedaluwarsa,
       catatan: pesanan.catatan ?? '',
+      // QR dinamis ikut dikirim agar halaman bayar bisa menampilkannya lagi setelah dimuat ulang.
+      ...(pesanan.penyedia === 'ipaymu' && pesanan.status === 'menunggu' ? { bayar: infoBayarPublik(pesanan) } : {}),
     });
   } catch (e) {
     return tanggapiGalat(e);

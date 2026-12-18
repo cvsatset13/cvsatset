@@ -6,7 +6,15 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { PaketId } from './tipe';
 
 export type StatusPesanan = 'menunggu' | 'berhasil' | 'gagal' | 'kedaluwarsa' | 'dibatalkan';
-export type Penyedia = 'simulasi' | 'manual';
+export type Penyedia = 'simulasi' | 'manual' | 'ipaymu';
+
+// Data yang ditampilkan ke pembeli untuk pembayaran lewat gateway (QRIS dinamis).
+// Bentuk final disesuaikan dengan respons sandbox iPaymu saat tahap pembuatan transaksi.
+export interface InfoBayar {
+  qr?: string; // isi QR (digambar di browser)
+  url?: string; // tautan halaman bayar atau gambar QR dari gateway
+  kedaluwarsa?: string; // ISO; QRIS dinamis hanya hidup beberapa menit
+}
 
 export interface Pesanan {
   id: string;
@@ -18,6 +26,11 @@ export interface Pesanan {
   kedaluwarsa: string;
   diperbarui: string;
   catatan?: string; // mis. nama pengirim pembayaran (diisi pembeli, untuk memudahkan admin mencocokkan)
+  // Khusus penyedia gateway (kolom di supabase/skema.sql). Pesanan manual/simulasi tidak mengisinya.
+  metode?: string; // mis. 'qris'
+  ref_gateway?: string | null; // TransactionId gateway untuk percobaan QR terbaru
+  info_bayar?: InfoBayar | null;
+  percobaan?: number; // berapa kali QR dibuat; membuat referenceId ke gateway unik per percobaan
 }
 
 export class GalatToko extends Error {}
@@ -30,6 +43,13 @@ export function pakaiSupabase(): boolean {
   return !!(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
+// Lingkungan iPaymu harus diisi eksplisit. Sengaja tidak ada nilai bawaan: lupa mengisi di produksi tidak boleh
+// diam-diam memakai sandbox (transaksi sandbox tidak memindahkan uang nyata).
+export function lingkunganIpaymu(): 'sandbox' | 'production' | null {
+  const e = (process.env.IPAYMU_ENV || '').trim();
+  return e === 'sandbox' || e === 'production' ? e : null;
+}
+
 // Penyedia pembayaran aktif. Tidak pernah berpura-pura pembayaran nyata bila belum dikonfigurasi.
 export function penyediaAktif(): Penyedia | 'tidak_dikonfigurasi' {
   const p = (process.env.PAYMENT_PROVIDER || '').trim();
@@ -39,6 +59,13 @@ export function penyediaAktif(): Penyedia | 'tidak_dikonfigurasi' {
     if (process.env.QRIS_MANUAL_AKTIF !== 'true') return 'tidak_dikonfigurasi';
     if (produksi && !pakaiSupabase()) return 'tidak_dikonfigurasi';
     return 'manual';
+  }
+  if (p === 'ipaymu') {
+    // Gagal aman: tanpa VA, API key, atau lingkungan yang jelas, pembayaran dinonaktifkan.
+    const adaKunci = !!((process.env.IPAYMU_VA || '').trim() && (process.env.IPAYMU_API_KEY || '').trim());
+    if (!adaKunci || !lingkunganIpaymu()) return 'tidak_dikonfigurasi';
+    if (produksi && !pakaiSupabase()) return 'tidak_dikonfigurasi';
+    return 'ipaymu';
   }
   if (produksi) return 'tidak_dikonfigurasi';
   return 'simulasi'; // pengembangan: "simulasi" atau kosong
@@ -93,6 +120,7 @@ function pastikanPenyimpananSiap() {
 }
 
 function jamKedaluwarsa(penyedia: Penyedia): number {
+  // ipaymu: pesanan berlaku 1 jam; QR dinamis sendiri hanya hidup beberapa menit dan dibuat ulang di dalam jendela ini.
   return penyedia === 'manual' ? 24 : 1;
 }
 
@@ -207,6 +235,31 @@ export async function simpanCatatan(idMentah: string, catatan: string): Promise<
     memori.set(id, { ...sekarang, catatan: bersih, diperbarui: kini });
   }
   return { ...sekarang, catatan: bersih, diperbarui: kini };
+}
+
+// Simpan data transaksi gateway untuk percobaan QR terbaru. Hanya untuk pesanan yang masih menunggu.
+// Filter status di PATCH membuatnya aman terhadap webhook yang menyetujui pesanan di saat yang sama.
+// Sengaja tidak menyentuh `diperbarui` (setelah berhasil, kolom itu menjadi awal masa akses).
+export async function catatTransaksiGateway(
+  idMentah: string,
+  data: { metode: string; ref_gateway: string; info_bayar: InfoBayar; percobaan: number }
+): Promise<Pesanan | null> {
+  const id = normalisasiId(idMentah);
+  const sekarang = await ambilPesanan(id);
+  if (!sekarang) return null;
+  if (sekarang.status !== 'menunggu') return sekarang;
+  if (pakaiSupabase()) {
+    const res = await sb(`pesanan?id=eq.${encodeURIComponent(id)}&status=eq.menunggu`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+    const baris = (await res.json()) as Pesanan[];
+    if (baris.length === 0) return (await ambilPesanan(id)) ?? sekarang; // keduluan proses lain (mis. webhook)
+    return periksaKedaluwarsa(baris[0]);
+  }
+  const baru: Pesanan = { ...sekarang, ...data };
+  memori.set(id, baru);
+  return baru;
 }
 
 export async function daftarPesanan(): Promise<Pesanan[]> {

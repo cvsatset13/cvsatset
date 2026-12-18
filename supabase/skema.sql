@@ -15,6 +15,17 @@ create table if not exists pesanan (
 -- Catatan pembeli (mis. nama pengirim) untuk memudahkan admin mencocokkan pembayaran manual.
 alter table pesanan add column if not exists catatan text not null default '';
 
+-- Penyedia gateway (iPaymu, QRIS dinamis). Pesanan manual/simulasi membiarkan kolom ini kosong.
+--   metode      : jenis pembayaran, mis. 'qris'
+--   ref_gateway : TransactionId gateway untuk percobaan QR terbaru (unik)
+--   info_bayar  : data untuk ditampilkan ke pembeli (isi QR, tautan, batas waktu)
+--   percobaan   : berapa kali QR dibuat untuk pesanan ini (QRIS dinamis hanya hidup beberapa menit, jadi dibuat ulang)
+alter table pesanan add column if not exists metode text not null default '';
+alter table pesanan add column if not exists ref_gateway text;
+alter table pesanan add column if not exists info_bayar jsonb;
+alter table pesanan add column if not exists percobaan integer not null default 0;
+create unique index if not exists pesanan_ref_gateway_uq on pesanan (ref_gateway) where ref_gateway is not null;
+
 create index if not exists pesanan_dibuat_idx on pesanan (dibuat desc);
 
 create table if not exists event (

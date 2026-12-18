@@ -5,7 +5,7 @@
 // Watermark ditentukan di server, bukan oleh nilai yang dikirim browser.
 import { NextRequest, NextResponse } from 'next/server';
 import { CvData, TemplateId } from '@/lib/tipe';
-import { verifikasiToken } from '@/lib/hakAkses';
+import { tokenKedaluwarsa, verifikasiToken } from '@/lib/hakAkses';
 import { sanitasiCv } from '@/lib/validasi';
 import { ambilPreset } from '@/lib/preset';
 import { bolehPakaiTemplate, infoTemplate, templateSah } from '@/lib/templates';
@@ -46,7 +46,7 @@ function galat(pesan: string, status: number, detail?: string) {
   return NextResponse.json({ error: pesan, ...(detail ? { detail } : {}) }, { status });
 }
 
-function kirimPdf(buffer: Buffer, nama: string, watermark: boolean, fotoDilewati = false): NextResponse {
+function kirimPdf(buffer: Buffer, nama: string, watermark: boolean, fotoDilewati = false, aksesBerakhir = false): NextResponse {
   return new NextResponse(new Uint8Array(buffer), {
     status: 200,
     headers: {
@@ -55,6 +55,7 @@ function kirimPdf(buffer: Buffer, nama: string, watermark: boolean, fotoDilewati
       'cache-control': 'no-store',
       'x-watermark': watermark ? '1' : '0',
       ...(fotoDilewati ? { 'x-foto-dilewati': '1' } : {}),
+      ...(aksesBerakhir ? { 'x-akses-berakhir': '1' } : {}),
     },
   });
 }
@@ -125,6 +126,9 @@ export async function POST(req: NextRequest) {
 
     // 2) Surat lamaran: hanya Paket Siap Melamar ke atas.
     if (body.jenis === 'surat') {
+      if (!hak && tokenKedaluwarsa(typeof body.token === 'string' ? body.token : null)) {
+        return galat('Masa akses sudah berakhir.', 403);
+      }
       if (!hak || (hak.p !== 'siap_melamar' && hak.p !== 'profesional')) {
         return galat('Surat lamaran termasuk Paket Siap Melamar.', 403);
       }
@@ -154,7 +158,9 @@ export async function POST(req: NextRequest) {
     //    Selain itu diberi watermark. Paket dibaca dari token yang ditandatangani server, bukan dari browser.
     const watermark = !bolehPakaiTemplate(infoTemplate(cv.template), hak?.p);
     const { buffer, fotoDilewati } = await renderAman(cv, watermark, body.pratinjau === true);
-    return kirimPdf(buffer, namaBerkas(cv, 'cv'), watermark, fotoDilewati);
+    // Bedakan token yang sah-tetapi-kedaluwarsa dari token palsu agar UI memberi pesan yang tepat.
+    const aksesBerakhir = watermark && !hak && tokenKedaluwarsa(typeof body.token === 'string' ? body.token : null);
+    return kirimPdf(buffer, namaBerkas(cv, 'cv'), watermark, fotoDilewati, aksesBerakhir);
   } catch (e) {
     console.error('[render] gagal membuat PDF:', e);
     // Rincian teknis hanya dikirim saat development, supaya penyebab gagal terlihat tanpa membuka terminal.
