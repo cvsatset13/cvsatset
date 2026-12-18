@@ -10,7 +10,7 @@ import PreviewSheet, { type StatusSheet } from '@/components/PreviewSheet';
 import { useKonfirmasi } from '@/components/Konfirmasi';
 import { useToast } from '@/components/Toast';
 import { hitungKemajuan, type InfoBagian } from '@/lib/kemajuan';
-import { BagianKunci, CvData, RiwayatItem, TemplateId, UID, cvKosong } from '@/lib/tipe';
+import { BagianKunci, CvData, RiwayatItem, TemplateId, UID, cvKosong, formatRupiah } from '@/lib/tipe';
 import { BANTUAN_UMUM, PENGALAMAN_ALTERNATIF, bantuanRingkasan, kerangkaRingkasan, periksaCv, saranKeterampilan } from '@/lib/bantuanKonten';
 import {
   eksporCv,
@@ -35,7 +35,7 @@ import { bersihkanSisaContoh, pendidikanContoh, riwayatContoh, sertifikasiContoh
 import { galatEmail, galatPeriode, galatTelepon } from '@/lib/validasiKontak';
 import { formatPeriode, urai } from '@/lib/periode';
 import { PROFIL, alternatifTanpaPengalaman, ambilProfil, urutanBagianUtama, type ProfilProfesi } from '@/lib/profesi';
-import { TEMPLATE_AKTIF, TEMPLATE_UTAMA, bolehPakaiTemplate, infoTemplate, templateGratis } from '@/lib/templates';
+import { KATEGORI_HARGA_TEMPLATE, TEMPLATE_AKTIF, TEMPLATE_UTAMA, bolehPakaiTemplate, infoTemplate, templateGratis } from '@/lib/templates';
 
 const PreviewMemuat = () => <div className="min-h-[18rem] animate-pulse rounded-lg bg-slate-100" aria-label="Menyiapkan preview CV" />;
 // Tiga komponen ini memakai canvas/PDF atau pengolahan gambar. Mereka baru dibutuhkan
@@ -49,6 +49,14 @@ const PenyesuaiFoto = dynamic(() => import('@/components/PenyesuaiFoto'), { ssr:
 
 // Daftar desain aktif (template utama + desain lama yang tetap berfungsi), diambil dari katalog templates.ts.
 const TEMPLATE: { id: TemplateId; nama: string }[] = [...TEMPLATE_UTAMA, ...TEMPLATE_AKTIF.filter((t) => t.status === 'lama')].map((t) => ({ id: t.id, nama: t.nama }));
+
+// Warna tag harga desain yang sedang dipakai (sama dengan kartu di katalog desain).
+const KELAS_TAG_HARGA = {
+  free: 'bg-emerald-100 text-emerald-800',
+  standard: 'bg-sky-100 text-sky-800',
+  premium: 'bg-violet-100 text-violet-800',
+  studio: 'bg-amber-100 text-amber-900',
+} as const;
 
 const NAMA_BAGIAN: Record<string, string> = {
   pengalaman: 'Pengalaman Kerja',
@@ -232,7 +240,10 @@ export default function BuatPage() {
     if (templateDipilih) {
       akhir = { ...akhir, template: templateDipilih.id };
       window.history.replaceState(null, '', '/buat');
-      toast.tampil(`Template ${templateDipilih.nama} sudah dipilih.`);
+      const hargaDipilih = KATEGORI_HARGA_TEMPLATE[templateDipilih.kategoriHarga];
+      toast.tampil(
+        `Template ${templateDipilih.nama} sudah dipilih (${hargaDipilih.label}${templateDipilih.harga > 0 ? ` · ${formatRupiah(templateDipilih.harga)}` : ''}).`
+      );
     }
     // Tautan lama /buat?preset=...: jalur "isi contoh lewat URL" dinonaktifkan. Data contoh TIDAK dimuat dan isi CV tidak disentuh.
     // Parameter dibersihkan dari URL. Bila CV masih kosong dan id-nya cocok dengan sebuah profesi, hanya pilihan profesi yang diterapkan
@@ -572,6 +583,9 @@ export default function BuatPage() {
   const perluPaket = !bolehPakaiTemplate(infoTemplate(cv.template), token ? paketHak : null);
   // Template berbayar langsung diarahkan ke pembayaran paket yang membukanya (bukan ke halaman daftar harga).
   const paketDibutuhkan = infoTemplate(cv.template).kategoriHarga === 'standard' ? 'express' : 'siap_melamar';
+  // Tag harga di kartu "Isi data CV": mengikuti desain yang sedang dipilih, bukan teks tetap.
+  const infoDesain = infoTemplate(cv.template);
+  const tagHarga = `${KATEGORI_HARGA_TEMPLATE[infoDesain.kategoriHarga].label} · ${gratis ? formatRupiah(0) : perluPaket ? formatRupiah(infoDesain.harga) : 'Terbuka'}`;
   const tautanAksi = perluPaket
     ? { href: `/bayar?paket=${paketDibutuhkan}`, label: 'Bayar & unduh' }
     : { href: '/unduh', label: gratis && !token ? 'Unduh gratis' : 'Unduh dokumen' };
@@ -720,7 +734,12 @@ export default function BuatPage() {
                 </button>
               )}
             </div>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">Gratis</span>
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${KELAS_TAG_HARGA[infoDesain.kategoriHarga]}`}
+              title={`Desain yang dipakai: ${infoDesain.nama}`}
+            >
+              {tagHarga}
+            </span>
           </div>
           <p className="text-xs leading-relaxed text-slate-500">
             Gratis diisi dan di-preview. Tanpa akun. Data tersimpan otomatis <strong>hanya di browser ini</strong>. Isi CV dikirim ke server kami sesaat untuk membuat preview dan PDF, lalu tidak disimpan.
