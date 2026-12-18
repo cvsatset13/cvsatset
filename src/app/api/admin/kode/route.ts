@@ -1,8 +1,9 @@
-// Panel admin: lihat pesanan (GET) dan setujui/tolak pembayaran manual (POST).
+// Panel admin: lihat pesanan (GET), setujui/tolak pembayaran manual, dan cek ulang pembayaran iPaymu (POST).
 // Autentikasi memakai kata sandi dari environment (header x-admin-password).
 import { NextRequest, NextResponse } from 'next/server';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { GalatToko, daftarPesanan, penyediaAktif, ubahStatus, StatusPesanan } from '@/lib/toko';
+import { GalatToko, ambilPesanan, daftarPesanan, penyediaAktif, ubahStatus, StatusPesanan } from '@/lib/toko';
+import { GalatIpaymu, KodeGalatIpaymu, cekTransaksi, idPesananDariReferensi } from '@/lib/ipaymu';
 import { periksaKonfigurasi } from '@/lib/konfigurasiBayar';
 import { batasi, ipKlien, sisaBlokir, tolakLaju } from '@/lib/batasLaju';
 
@@ -37,6 +38,77 @@ async function periksaAdmin(req: NextRequest): Promise<NextResponse | null> {
   return tolakAkses();
 }
 
+// Pesan untuk admin (bukan pembeli): kode galat iPaymu diterjemahkan menjadi langkah yang bisa dilakukan.
+function pesanGalatIpaymu(kode: string): string {
+  switch (kode as KodeGalatIpaymu) {
+    case 'ip_domain':
+      return 'iPaymu menolak: IP server atau domain belum terdaftar (Invalid IP / Invalid Domain). Daftarkan di my.ipaymu.com/ip dan /domain, atau arahkan IPAYMU_BASE_URL ke relay ber-IP tetap.';
+    case 'tanda_tangan':
+      return 'iPaymu menolak tanda tangan. Periksa IPAYMU_VA dan IPAYMU_API_KEY (kredensial sandbox dan production berbeda) serta IPAYMU_ENV.';
+    case 'jaringan':
+      return 'iPaymu tidak terjangkau dari server. Coba lagi sebentar lagi.';
+    case 'konfigurasi':
+      return 'iPaymu belum dikonfigurasi di server (IPAYMU_VA, IPAYMU_API_KEY, IPAYMU_ENV).';
+    default:
+      return 'iPaymu menolak atau membalas tidak terduga. Lihat log server untuk rinciannya.';
+  }
+}
+
+// Jaring pengaman bila webhook terlewat: tanyakan status ke API iPaymu untuk SEMUA transaksi QR pesanan ini
+// (QR sekarang dan QR sebelumnya, karena pembeli bisa saja membayar QR lama), lalu setujui bila ada yang sukses.
+async function cekUlangIpaymu(id: string): Promise<NextResponse> {
+  const pesanan = await ambilPesanan(id);
+  if (!pesanan) return NextResponse.json({ error: 'Pesanan tidak ditemukan.' }, { status: 404 });
+  if (pesanan.penyedia !== 'ipaymu') return NextResponse.json({ error: 'Pesanan ini bukan jalur iPaymu.' }, { status: 400 });
+  if (pesanan.status === 'berhasil') {
+    return NextResponse.json({ id: pesanan.id, status: pesanan.status, ringkasan: 'Pesanan sudah berstatus berhasil.' });
+  }
+
+  const daftarTrx = [...new Set([...(pesanan.info_bayar?.riwayat ?? []), ...(pesanan.ref_gateway ? [pesanan.ref_gateway] : [])])];
+  if (daftarTrx.length === 0) {
+    return NextResponse.json({ error: 'Pesanan ini belum punya transaksi iPaymu (QR belum pernah berhasil dibuat).' }, { status: 400 });
+  }
+
+  const hasil = await Promise.allSettled(daftarTrx.map((t) => cekTransaksi(t)));
+  const status = hasil.flatMap((h) => (h.status === 'fulfilled' ? [h.value] : []));
+  if (status.length === 0) {
+    const gagal = hasil.find((h): h is PromiseRejectedResult => h.status === 'rejected');
+    const kode = gagal?.reason instanceof GalatIpaymu ? gagal.reason.kode : 'tak_dikenal';
+    return NextResponse.json({ error: pesanGalatIpaymu(kode), sebab: kode }, { status: 502 });
+  }
+
+  const dibayar = status.find((s) => s.sukses);
+  if (!dibayar) {
+    return NextResponse.json({
+      id: pesanan.id,
+      status: pesanan.status,
+      ringkasan: `Belum ada pembayaran di iPaymu (${status.length} transaksi dicek, kode status: ${status.map((s) => s.status).join(', ')}).`,
+    });
+  }
+
+  // Transaksi yang dilaporkan sukses harus milik pesanan ini dan bernominal sama dengan database.
+  const ref = dibayar.referensi ? idPesananDariReferensi(dibayar.referensi) : null;
+  if (ref && ref.idPesanan !== pesanan.id) {
+    console.error('[admin] cek ulang: referensi transaksi tidak cocok', pesanan.id, dibayar.transaksiId);
+    return NextResponse.json({ error: 'Referensi transaksi di iPaymu tidak cocok dengan pesanan ini. Periksa manual di dashboard iPaymu.' }, { status: 409 });
+  }
+  if (dibayar.jumlah > 0 && dibayar.jumlah !== pesanan.jumlah) {
+    console.error('[admin] cek ulang: nominal tidak cocok', pesanan.id, 'iPaymu', dibayar.jumlah, 'database', pesanan.jumlah);
+    return NextResponse.json({ error: 'Nominal di iPaymu berbeda dari pesanan. Periksa manual di dashboard iPaymu.' }, { status: 409 });
+  }
+
+  const baru = await ubahStatus(pesanan.id, 'berhasil' as StatusPesanan, ['menunggu', 'kedaluwarsa']);
+  console.log('[admin] cek ulang iPaymu:', pesanan.id, 'trx', dibayar.transaksiId, 'fee', dibayar.biaya, 'status akhir', baru?.status);
+  return NextResponse.json({
+    id: pesanan.id,
+    status: baru?.status ?? pesanan.status,
+    ringkasan:
+      baru?.status === 'berhasil'
+        ? 'Pembayaran ditemukan di iPaymu. Pesanan disetujui.'
+        : `Pembayaran ditemukan di iPaymu, tetapi status pesanan tetap ${baru?.status ?? pesanan.status}. Periksa manual.`,
+  });
+}
+
 export async function GET(req: NextRequest) {
   const ditolak = await periksaAdmin(req);
   if (ditolak) return ditolak;
@@ -44,7 +116,9 @@ export async function GET(req: NextRequest) {
   const konfigurasi = await periksaKonfigurasi(req.nextUrl.origin);
   try {
     const daftar = await daftarPesanan();
-    return NextResponse.json({ penyedia: penyediaAktif(), konfigurasi, pesanan: daftar });
+    // Isi QR dan riwayat transaksi tidak perlu sampai ke browser admin.
+    const aman = daftar.map(({ info_bayar: _infoBayar, ...sisa }) => sisa);
+    return NextResponse.json({ penyedia: penyediaAktif(), konfigurasi, pesanan: aman });
   } catch (e) {
     if (e instanceof GalatToko) {
       return NextResponse.json({
@@ -68,10 +142,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Permintaan tidak valid.' }, { status: 400 });
   }
   const aksi = body.aksi;
-  if (aksi !== 'setujui' && aksi !== 'tolak') {
+  if (aksi !== 'setujui' && aksi !== 'tolak' && aksi !== 'cek-ulang') {
     return NextResponse.json({ error: 'Aksi tidak dikenal.' }, { status: 400 });
   }
   try {
+    if (aksi === 'cek-ulang') return await cekUlangIpaymu(body.id || '');
     // Persetujuan idempoten: pesanan yang sudah berhasil tidak berubah lagi, dan pesanan berhasil tidak bisa ditolak.
     const p =
       aksi === 'setujui'

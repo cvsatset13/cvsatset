@@ -40,10 +40,15 @@ export async function siapkanQr(pesanan: Pesanan, origin: string): Promise<Pesan
     notifyUrl: `${alamatDasarWebhook(origin)}${JALUR_WEBHOOK_IPAYMU}`,
   });
 
+  // Transaksi QR sebelumnya disimpan di riwayat: pembeli bisa saja membayar QR lama (webhook terlewat) lalu meminta QR baru,
+  // dan pengecekan ulang dari admin harus tetap menemukan pembayaran itu.
+  const sebelumnya = [...(pesanan.info_bayar?.riwayat ?? []), ...(pesanan.ref_gateway ? [pesanan.ref_gateway] : [])];
+  const riwayat = [...new Set(sebelumnya)].slice(-MAKS_PERCOBAAN_QR);
+
   const baru = await catatTransaksiGateway(pesanan.id, {
     metode: 'qris',
     ref_gateway: hasil.transaksiId,
-    info_bayar: hasil.info,
+    info_bayar: { ...hasil.info, ...(riwayat.length > 0 ? { riwayat } : {}) },
     percobaan,
   });
   if (!baru) throw new Error('Pesanan tidak ditemukan saat menyimpan transaksi gateway.');

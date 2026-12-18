@@ -14,10 +14,15 @@ interface Pesanan {
   dibuat: string;
   kedaluwarsa: string;
   catatan?: string;
+  // Khusus jalur gateway (iPaymu).
+  metode?: string;
+  ref_gateway?: string | null;
+  percobaan?: number;
 }
 
 interface Konfigurasi {
   penyedia: string;
+  lingkungan?: 'sandbox' | 'production' | null;
   siapTerimaBayar: boolean;
   cek: { kunci: string; label: string; siap: boolean; perlu: boolean; petunjuk: string }[];
 }
@@ -30,6 +35,21 @@ const LABEL_STATUS: Record<string, string> = {
   dibatalkan: 'Dibatalkan',
 };
 
+// Judul dan warna kartu kesiapan sesuai mode pembayaran aktif.
+function ringkasKonfigurasi(k: Konfigurasi): { judul: string; gaya: string } {
+  const hijau = 'border-brand bg-brand-soft';
+  const kuning = 'border-amber-300 bg-amber-50';
+  const merah = 'border-red-300 bg-red-50';
+  if (k.penyedia === 'ipaymu') {
+    if (k.siapTerimaBayar) return { judul: 'Mode pembayaran: iPAYMU PRODUCTION (QRIS dinamis), siap menerima pembayaran', gaya: hijau };
+    if (k.lingkungan === 'sandbox') return { judul: 'Mode pembayaran: iPAYMU SANDBOX (bukan uang nyata)', gaya: kuning };
+    return { judul: 'iPaymu PRODUCTION belum siap: lengkapi pemeriksaan di bawah', gaya: merah };
+  }
+  if (k.siapTerimaBayar) return { judul: 'Mode pembayaran: MANUAL, siap menerima pembayaran', gaya: hijau };
+  if (k.penyedia === 'simulasi') return { judul: 'Mode pembayaran: SIMULASI (bukan uang nyata)', gaya: kuning };
+  return { judul: 'Pembayaran NONAKTIF: pengunjung belum bisa membayar', gaya: merah };
+}
+
 export default function AdminPage() {
   const [sandi, setSandi] = useState('');
   const [masuk, setMasuk] = useState(false);
@@ -38,6 +58,8 @@ export default function AdminPage() {
   const [penyedia, setPenyedia] = useState('');
   const [konfigurasi, setKonfigurasi] = useState<Konfigurasi | null>(null);
   const [peringatan, setPeringatan] = useState('');
+  // ID pesanan yang sedang dicek ulang ke iPaymu (satu per satu).
+  const [sibuk, setSibuk] = useState('');
 
   const muat = useCallback(async () => {
     try {
@@ -60,6 +82,14 @@ export default function AdminPage() {
   }, [sandi]);
 
   async function aksi(id: string, aksiBaru: 'setujui' | 'tolak') {
+    // Pesanan gateway disetujui otomatis oleh webhook; persetujuan manual hanya bila pembayarannya sudah terlihat di iPaymu.
+    const target = daftar.find((x) => x.id === id);
+    if (aksiBaru === 'setujui' && target?.penyedia === 'ipaymu') {
+      const lanjut = window.confirm(
+        'Pesanan ini lewat iPaymu (otomatis). Setujui manual HANYA bila kamu sudah melihat pembayarannya di dashboard iPaymu. Lanjutkan?'
+      );
+      if (!lanjut) return;
+    }
     const res = await fetch('/api/admin/kode', {
       method: 'POST',
       headers: { 'x-admin-password': sandi, 'content-type': 'application/json' },
@@ -72,6 +102,26 @@ export default function AdminPage() {
     }
     setPesan(`Pesanan ${id} sekarang berstatus: ${LABEL_STATUS[data.status] || data.status}`);
     muat();
+  }
+
+  // Jaring pengaman bila webhook terlewat: tanya status transaksi langsung ke iPaymu.
+  async function cekUlang(id: string) {
+    if (sibuk) return;
+    setSibuk(id);
+    try {
+      const res = await fetch('/api/admin/kode', {
+        method: 'POST',
+        headers: { 'x-admin-password': sandi, 'content-type': 'application/json' },
+        body: JSON.stringify({ id, aksi: 'cek-ulang' }),
+      });
+      const data = await res.json();
+      setPesan(res.ok ? data.ringkasan || `Status pesanan: ${data.status}` : data.error || 'Gagal mengecek ke iPaymu.');
+      if (res.ok) muat();
+    } catch {
+      setPesan('Server tidak terjangkau.');
+    } finally {
+      setSibuk('');
+    }
   }
 
   if (!masuk) {
@@ -117,18 +167,8 @@ export default function AdminPage() {
         </p>
       )}
       {konfigurasi && (
-        <section
-          className={`mt-4 rounded-xl border p-4 ${
-            konfigurasi.siapTerimaBayar ? 'border-brand bg-brand-soft' : konfigurasi.penyedia === 'simulasi' ? 'border-amber-300 bg-amber-50' : 'border-red-300 bg-red-50'
-          }`}
-        >
-          <h2 className="font-semibold text-navy-900">
-            {konfigurasi.siapTerimaBayar
-              ? 'Mode pembayaran: MANUAL, siap menerima pembayaran'
-              : konfigurasi.penyedia === 'simulasi'
-                ? 'Mode pembayaran: SIMULASI (bukan uang nyata)'
-                : 'Pembayaran NONAKTIF: pengunjung belum bisa membayar'}
-          </h2>
+        <section className={`mt-4 rounded-xl border p-4 ${ringkasKonfigurasi(konfigurasi).gaya}`}>
+          <h2 className="font-semibold text-navy-900">{ringkasKonfigurasi(konfigurasi).judul}</h2>
           <ul className="mt-2 space-y-1 text-sm">
             {konfigurasi.cek.map((c) => (
               <li key={c.kunci}>
@@ -152,14 +192,36 @@ export default function AdminPage() {
                 <p className="text-sm text-slate-600">
                   {p.paket} — {formatRupiah(p.jumlah)} · dibuat {new Date(p.dibuat).toLocaleString('id-ID')}
                 </p>
-                <p className="mt-1 text-sm">
-                  <span className="text-slate-500">Catatan pembeli (nama pengirim): </span>
-                  {p.catatan ? <span className="font-semibold text-navy-900">{p.catatan}</span> : <span className="text-slate-400">belum diisi</span>}
-                </p>
+                {p.penyedia === 'ipaymu' ? (
+                  <p className="mt-1 text-xs text-slate-500">
+                    QRIS dinamis iPaymu · QR ke-{p.percobaan ?? 0} · transaksi {p.ref_gateway || '-'}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-sm">
+                    <span className="text-slate-500">Catatan pembeli (nama pengirim): </span>
+                    {p.catatan ? <span className="font-semibold text-navy-900">{p.catatan}</span> : <span className="text-slate-400">belum diisi</span>}
+                  </p>
+                )}
               </div>
-              <div className="flex gap-2">
-                <button onClick={() => aksi(p.id, 'setujui')} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">
-                  Setujui (terima pembayaran)
+              <div className="flex flex-wrap gap-2">
+                {p.penyedia === 'ipaymu' && (
+                  <button
+                    onClick={() => cekUlang(p.id)}
+                    disabled={sibuk === p.id}
+                    className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+                  >
+                    {sibuk === p.id ? 'Mengecek…' : 'Cek ulang ke iPaymu'}
+                  </button>
+                )}
+                <button
+                  onClick={() => aksi(p.id, 'setujui')}
+                  className={
+                    p.penyedia === 'ipaymu'
+                      ? 'rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100'
+                      : 'rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark'
+                  }
+                >
+                  {p.penyedia === 'ipaymu' ? 'Setujui manual' : 'Setujui (terima pembayaran)'}
                 </button>
                 <button onClick={() => aksi(p.id, 'tolak')} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">
                   Tolak
@@ -181,17 +243,32 @@ export default function AdminPage() {
               <th>Status</th>
               <th>Catatan</th>
               <th>Dibuat</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
             {lainnya.map((p) => (
               <tr key={p.id} className="border-t border-slate-200">
-                <td className="py-2 font-mono text-xs">{p.id}</td>
+                <td className="py-2 font-mono text-xs">
+                  {p.id}
+                  {p.penyedia === 'ipaymu' && <span className="block text-[11px] text-slate-500">iPaymu · QR ke-{p.percobaan ?? 0} · trx {p.ref_gateway || '-'}</span>}
+                </td>
                 <td>{p.paket}</td>
                 <td>{formatRupiah(p.jumlah)}</td>
                 <td>{LABEL_STATUS[p.status] || p.status}</td>
                 <td className="max-w-[12rem] truncate">{p.catatan || '-'}</td>
                 <td>{new Date(p.dibuat).toLocaleString('id-ID')}</td>
+                <td>
+                  {p.penyedia === 'ipaymu' && p.status === 'kedaluwarsa' && (
+                    <button
+                      onClick={() => cekUlang(p.id)}
+                      disabled={sibuk === p.id}
+                      className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                    >
+                      {sibuk === p.id ? 'Mengecek…' : 'Cek ulang ke iPaymu'}
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

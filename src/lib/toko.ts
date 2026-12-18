@@ -14,6 +14,7 @@ export interface InfoBayar {
   qr?: string; // isi QR (digambar di browser)
   url?: string; // tautan halaman bayar atau gambar QR dari gateway
   kedaluwarsa?: string; // ISO; QRIS dinamis hanya hidup beberapa menit
+  riwayat?: string[]; // TransactionId percobaan QR sebelumnya (hanya server/admin; tidak dikirim ke pembeli)
 }
 
 export interface Pesanan {
