@@ -10,6 +10,7 @@ import { hapusPesanan, muatHak, muatPesanan, simpanPesanan, sisaHariAkses } from
 import { URUTAN_PAKET, aktifkanPesanan } from '@/lib/aktivasiKlien';
 import LangkahBayar from '@/components/bayar/LangkahBayar';
 import KartuQris from '@/components/bayar/KartuQris';
+import KartuQrisDinamis, { BayarDinamis } from '@/components/bayar/KartuQrisDinamis';
 import KonfirmasiBayar from '@/components/bayar/KonfirmasiBayar';
 import TombolSalin from '@/components/bayar/TombolSalin';
 import { catatEvent } from '@/lib/analitik';
@@ -34,6 +35,10 @@ function TampilanBayar() {
   const [catatan, setCatatan] = useState('');
   const [catatanTerkirim, setCatatanTerkirim] = useState(false);
   const [sisaMenit, setSisaMenit] = useState<number | null>(null);
+  // Khusus QRIS dinamis (iPaymu): data QR yang sedang berlaku, status pembuatan QR baru, dan galatnya.
+  const [bayar, setBayar] = useState<BayarDinamis | null>(null);
+  const [membuatQr, setMembuatQr] = useState(false);
+  const [galatQr, setGalatQr] = useState('');
   const sudahInit = useRef(false);
 
   const tanganiBerhasil = useCallback(
@@ -89,6 +94,7 @@ function TampilanBayar() {
           setKedaluwarsa(d.kedaluwarsa);
           setCatatan(d.catatan || '');
           setCatatanTerkirim(!!d.catatan);
+          setBayar(d.bayar ?? null);
           setStatus('menunggu');
         } else if (d.status === 'berhasil') {
           setOrderId(d.id);
@@ -128,6 +134,8 @@ function TampilanBayar() {
       setKedaluwarsa(data.kedaluwarsa);
       setCatatan('');
       setCatatanTerkirim(false);
+      setBayar(data.bayar ?? null);
+      setGalatQr('');
       simpanPesanan({ id: data.id, paket: data.paket });
       setStatus('menunggu');
       catatEvent('transaksi_dibuat');
@@ -136,6 +144,33 @@ function TampilanBayar() {
       setPesan('Server tidak terjangkau. Periksa koneksi lalu coba lagi.');
     }
   }, [paket]);
+
+  // QR dinamis hanya hidup 5 menit: minta QR baru (transaksi iPaymu baru) untuk pesanan yang sama.
+  const buatQrBaru = useCallback(async () => {
+    if (!orderId || membuatQr) return;
+    setMembuatQr(true);
+    setGalatQr('');
+    try {
+      const res = await fetch('/api/pembayaran/qr-baru', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: orderId }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setGalatQr(d.error || 'Gagal membuat QR baru. Coba lagi.');
+        return;
+      }
+      if (d.status === 'berhasil') await tanganiBerhasil(orderId);
+      else if (d.status === 'kedaluwarsa') setStatus('kedaluwarsa');
+      else if (d.status && d.status !== 'menunggu') setStatus('gagal');
+      else if (d.bayar) setBayar(d.bayar);
+    } catch {
+      setGalatQr('Server tidak terjangkau. Periksa koneksi lalu coba lagi.');
+    } finally {
+      setMembuatQr(false);
+    }
+  }, [orderId, membuatQr, tanganiBerhasil]);
 
   // Polling status berkala (hentikan saat tab tidak terlihat agar hemat baterai/data).
   useEffect(() => {
@@ -155,6 +190,9 @@ function TampilanBayar() {
           setStatus('kedaluwarsa');
         } else if (data.status === 'dibatalkan') {
           setStatus('gagal');
+        } else if (data.bayar) {
+          // Mis. QR baru dibuat dari tab lain: ikuti QR terbaru.
+          setBayar((s) => (!s || s.percobaan !== data.bayar.percobaan ? data.bayar : s));
         }
       } catch {
         // Jaringan buruk: coba lagi di tick berikutnya.
@@ -326,6 +364,18 @@ function TampilanBayar() {
                 onKirim={kirimKonfirmasi}
               />
             </>
+          )}
+
+          {penyedia === 'ipaymu' && (
+            <KartuQrisDinamis
+              orderId={orderId}
+              total={totalTampil}
+              bayar={bayar}
+              sisaMenit={sisaMenit}
+              membuatQr={membuatQr}
+              galat={galatQr}
+              onQrBaru={buatQrBaru}
+            />
           )}
 
           {penyedia === 'simulasi' && (
