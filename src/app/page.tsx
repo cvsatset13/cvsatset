@@ -4,7 +4,7 @@ import Link from 'next/link';
 import ContohHasil from '@/components/ContohHasil';
 import IlustrasiMerek from '@/components/IlustrasiMerek';
 import Logo from '@/components/Logo';
-import { LacakKunjungan, TautanMulai } from '@/components/LacakLanding';
+import { BarMulaiMobile, LacakKunjungan, TautanMulai } from '@/components/LacakLanding';
 import { PAKET, formatRupiah } from '@/lib/tipe';
 import { KATEGORI_HARGA_TEMPLATE, TEMPLATE_AKTIF, type KategoriHargaTemplate } from '@/lib/templates';
 import { PROFIL } from '@/lib/profesi';
@@ -14,6 +14,9 @@ const tombolUtama =
   'inline-flex min-h-[52px] items-center justify-center rounded-xl bg-brand px-7 text-base font-semibold text-white shadow-sm transition hover:bg-brand-dark hover:shadow-md focus-visible:outline-none';
 const tombolSekunder =
   'inline-flex min-h-[52px] items-center justify-center rounded-xl border border-slate-200 bg-white px-7 text-base font-semibold text-navy-900 shadow-sm transition hover:border-brand-300 hover:bg-brand-soft hover:shadow-md focus-visible:outline-none';
+// Di HP, "Lihat hasil CV-nya" cukup berupa tautan teks supaya tidak bersaing dengan tombol utama.
+const tautanLihat =
+  'inline-flex min-h-[44px] items-center justify-center text-sm font-semibold text-brand-dark underline underline-offset-4 sm:min-h-[52px] sm:rounded-xl sm:border sm:border-slate-200 sm:bg-white sm:px-7 sm:text-base sm:text-navy-900 sm:no-underline sm:shadow-sm sm:transition sm:hover:border-brand-300 sm:hover:bg-brand-soft sm:hover:shadow-md focus-visible:outline-none';
 const kartu = 'rounded-2xl border border-slate-200/90 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.05)]';
 const labelBagian = 'text-xs font-bold uppercase tracking-[0.16em] text-brand-dark';
 // Tingkat tanpa template (mis. premium/studio saat ini) tidak ditampilkan; muncul otomatis begitu ada isinya.
@@ -75,7 +78,7 @@ export default function Beranda() {
             <a href="#paket" className="hidden rounded-lg px-2 py-2 text-sm font-medium text-slate-600 transition hover:bg-brand-soft hover:text-brand-dark sm:inline">
               Harga
             </a>
-            <TautanMulai href="/buat" className="inline-flex min-h-[44px] items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark hover:shadow-md">
+            <TautanMulai href="/buat" className="hidden min-h-[44px] items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark hover:shadow-md md:inline-flex">
               Buat CV gratis
             </TautanMulai>
           </div>
@@ -98,10 +101,10 @@ export default function Beranda() {
                 Pilih posisi yang kamu lamar, pakai panduan sesuai kebutuhanmu, lalu lihat hasil A4-nya saat itu juga. Isi dan preview gratis; ATS Minimal juga dapat diunduh tanpa watermark.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                <TautanMulai href="/buat" className={tombolUtama}>
+                <TautanMulai href="/buat" className={tombolUtama} utama>
                   Buat CV gratis sekarang
                 </TautanMulai>
-                <a href="#contoh" className={tombolSekunder}>
+                <a href="#contoh" className={tautanLihat}>
                   Lihat hasil CV-nya
                 </a>
               </div>
@@ -202,7 +205,7 @@ export default function Beranda() {
               )}
             </div>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <TautanMulai href="/buat" className={tombolUtama}>
+              <TautanMulai href="/buat" className={tombolUtama} utama>
                 Coba gratis dulu
               </TautanMulai>
               <Link href="/paket" className={tombolSekunder}>
@@ -239,7 +242,7 @@ export default function Beranda() {
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-100">Mulai kapan saja</p>
             <h2 className="text-2xl font-bold text-white sm:text-3xl">Siap menyusun CV-mu?</h2>
             <p className="mx-auto mt-2 max-w-xl text-sm text-slate-200">Mulai gratis dan pilih template yang paling sesuai dengan lamaranmu.</p>
-            <TautanMulai href="/buat" className={`${tombolUtama} mt-6`}>
+            <TautanMulai href="/buat" className={`${tombolUtama} mt-6`} utama>
               Mulai buat CV gratis
             </TautanMulai>
           </div>
@@ -282,11 +285,7 @@ export default function Beranda() {
         </div>
       </footer>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur md:hidden">
-        <TautanMulai href="/buat" className="flex min-h-[52px] w-full items-center justify-center rounded-xl bg-brand px-5 text-base font-semibold text-white shadow-sm">
-          Buat CV gratis
-        </TautanMulai>
-      </div>
+      <BarMulaiMobile />
     </div>
   );
 }
