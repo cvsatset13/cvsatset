@@ -6,6 +6,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { TautanMulai } from './LacakLanding';
 import dynamic from 'next/dynamic';
 import { KATEGORI_HARGA_TEMPLATE, TEMPLATE_AKTIF, type InfoTemplate } from '@/lib/templates';
 import { formatRupiah } from '@/lib/tipe';
@@ -40,7 +41,8 @@ function KerangkaPreview() {
   );
 }
 
-export default function ContohHasil() {
+// Galeri layar lebar (lg ke atas): satu desain utama di tengah, pilihan lain di sisinya, dengan tombol panah.
+function GaleriDesktop() {
   const [terlihat, setTerlihat] = useState(false);
   const [aktifId, setAktifId] = useState<IdTemplate>(TEMPLATE_AKTIF[0].id);
   const [berpindah, setBerpindah] = useState(false);
@@ -223,11 +225,179 @@ export default function ContohHasil() {
         </button>
       </div>
 
-      <div className="mx-auto mt-2 flex max-w-sm items-center justify-center gap-3 lg:hidden">
-        <button type="button" onClick={() => geser(-1)} disabled={berpindah || Boolean(menungguId)} className="flex min-h-[44px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-navy-900 disabled:cursor-wait disabled:opacity-60"><Panah arah="kiri" /> Sebelumnya</button>
-        <button type="button" onClick={() => geser(1)} disabled={berpindah || Boolean(menungguId)} className="flex min-h-[44px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-navy-900 disabled:cursor-wait disabled:opacity-60">Berikutnya <Panah arah="kanan" /></button>
-      </div>
       <p className="mt-4 text-center text-xs text-slate-500">Preview memakai data contoh. Kamu dapat mengganti desain kapan saja saat mengisi CV.</p>
     </div>
+  );
+}
+
+// Galeri HP: deretan kartu yang digeser dengan jari memakai scroll-snap bawaan browser. Kartu yang berhenti di tengah
+// adalah desain terpilih. Tombol "Pakai desain ini" berada di bawah galeri, tidak menimpa preview.
+const LEBAR_KARTU = 200;
+const JARAK_KARTU = 12;
+
+function GaleriGeser() {
+  const [terlihat, setTerlihat] = useState(false);
+  const [aktifIdx, setAktifIdx] = useState(0);
+  // Indeks yang dipakai untuk memuat preview. Baru berubah setelah geseran berhenti, supaya geseran cepat tidak memicu banyak render PDF.
+  const [muatIdx, setMuatIdx] = useState(0);
+  const wadah = useRef<HTMLDivElement>(null);
+  const gulir = useRef<HTMLDivElement>(null);
+  const kartuEl = useRef<(HTMLElement | null)[]>([]);
+  const rafId = useRef(0);
+  const timerMuat = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(() => {
+    const el = wadah.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') return void setTerlihat(true);
+    const pengamat = new IntersectionObserver(
+      (entri) => {
+        if (entri.some((e) => e.isIntersecting)) {
+          setTerlihat(true);
+          pengamat.disconnect();
+        }
+      },
+      { rootMargin: '240px' }
+    );
+    pengamat.observe(el);
+    return () => pengamat.disconnect();
+  }, []);
+
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(rafId.current);
+      window.clearTimeout(timerMuat.current);
+    },
+    []
+  );
+
+  const saatGulir = () => {
+    if (rafId.current) return;
+    rafId.current = requestAnimationFrame(() => {
+      rafId.current = 0;
+      const s = gulir.current;
+      if (!s) return;
+      const tengah = s.scrollLeft + s.clientWidth / 2;
+      let terdekat = 0;
+      let jarak = Infinity;
+      kartuEl.current.forEach((el, i) => {
+        if (!el) return;
+        const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - tengah);
+        if (d < jarak) {
+          jarak = d;
+          terdekat = i;
+        }
+      });
+      setAktifIdx(terdekat);
+      window.clearTimeout(timerMuat.current);
+      timerMuat.current = setTimeout(() => setMuatIdx(terdekat), 160);
+    });
+  };
+
+  // Ketuk kartu di samping: gulirkan ke tengah (hanya mendatar, halaman tidak ikut bergeser ke atas/bawah).
+  const keKartu = (i: number) => {
+    const s = gulir.current;
+    const el = kartuEl.current[i];
+    if (!s || !el) return;
+    const kurangGerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    s.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - s.clientWidth / 2, behavior: kurangGerak ? 'auto' : 'smooth' });
+  };
+
+  const aktif = TEMPLATE_AKTIF[aktifIdx];
+  const hargaAktif = KATEGORI_HARGA_TEMPLATE[aktif.kategoriHarga];
+  const ruangSisi = `calc(50% - ${LEBAR_KARTU / 2 + JARAK_KARTU}px)`;
+
+  return (
+    <div ref={wadah} role="region" aria-label="Galeri contoh template CV">
+      <div className="text-center">
+        <p className="text-base font-semibold text-navy-900">{aktif.nama}</p>
+        <p className="mt-0.5 text-sm font-semibold text-brand-dark">
+          {hargaAktif.label} · {formatRupiah(aktif.harga)}
+        </p>
+        <p className="mt-0.5 text-xs text-slate-600">{aktif.cocokUntuk}</p>
+      </div>
+
+      <div className="relative left-1/2 mt-3 w-screen -translate-x-1/2">
+        <div
+          ref={gulir}
+          onScroll={saatGulir}
+          tabIndex={0}
+          aria-roledescription="carousel"
+          aria-label="Geser untuk melihat desain lain"
+          className="flex snap-x snap-mandatory items-start overflow-x-auto overscroll-x-contain py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={{ gap: JARAK_KARTU }}
+        >
+          <div aria-hidden="true" className="shrink-0" style={{ width: ruangSisi }} />
+          {TEMPLATE_AKTIF.map((template, i) => {
+            const dipilih = i === aktifIdx;
+            // Preview hanya dimuat untuk kartu di sekitar posisi geser (dua di kiri dan kanan); sisanya cukup kerangka.
+            const perluPreview = terlihat && Math.abs(i - muatIdx) <= 2;
+            return (
+              <article
+                key={template.id}
+                ref={(el) => {
+                  kartuEl.current[i] = el;
+                }}
+                aria-label={`${template.nama}, ${i + 1} dari ${TEMPLATE_AKTIF.length}${dipilih ? ', sedang dipilih' : ''}`}
+                className="shrink-0 snap-center"
+                style={{ width: LEBAR_KARTU }}
+              >
+                <button
+                  type="button"
+                  onClick={() => !dipilih && keKartu(i)}
+                  aria-label={dipilih ? `${template.nama}, sedang dipilih` : `Lihat desain ${template.nama}`}
+                  className={`block w-full text-left transition duration-200 focus-visible:outline-none ${dipilih ? 'scale-100 opacity-100' : 'scale-[0.9] opacity-70'}`}
+                >
+                  <div
+                    className={`overflow-hidden rounded-[3px] border bg-white transition-shadow duration-200 ${dipilih ? 'border-brand-300 shadow-[0_14px_30px_rgba(10,102,245,0.17)]' : 'border-slate-200 shadow-[0_8px_22px_rgba(15,23,42,0.10)]'}`}
+                  >
+                    {/* pointer-events-none: gerakan jari diteruskan ke galeri, bukan ditangkap canvas PDF. */}
+                    <div className="pointer-events-none relative" style={{ aspectRatio: '210 / 297' }}>
+                      <KerangkaPreview />
+                      {perluPreview && (
+                        <CvPreview
+                          className="relative z-10 h-full w-full"
+                          sampel={{ ...CONTOH, template: template.id }}
+                          ringkas
+                          sembunyikanStatusMuat
+                          kontrol={false}
+                          aktif={perluPreview}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </button>
+              </article>
+            );
+          })}
+          <div aria-hidden="true" className="shrink-0" style={{ width: ruangSisi }} />
+        </div>
+      </div>
+
+      <p className="mt-1 text-center text-xs text-slate-500">
+        <span aria-hidden="true">← </span>Geser untuk melihat desain lain · {aktifIdx + 1} dari {TEMPLATE_AKTIF.length}<span aria-hidden="true"> →</span>
+      </p>
+      <TautanMulai
+        href={`/buat?template=${aktif.id}`}
+        utama
+        className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-brand px-5 text-base font-semibold text-white shadow-sm transition hover:bg-brand-dark"
+      >
+        Pakai desain ini
+      </TautanMulai>
+      <p className="mt-3 text-center text-xs text-slate-500">Preview memakai data contoh. Desain bisa diganti kapan saja saat mengisi CV.</p>
+    </div>
+  );
+}
+
+export default function ContohHasil() {
+  return (
+    <>
+      <div className="lg:hidden">
+        <GaleriGeser />
+      </div>
+      <div className="hidden lg:block">
+        <GaleriDesktop />
+      </div>
+    </>
   );
 }
