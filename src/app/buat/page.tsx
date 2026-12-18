@@ -556,6 +556,26 @@ export default function BuatPage() {
   const tautanAksi = perluPaket
     ? { href: `/bayar?paket=${paketDibutuhkan}`, label: 'Bayar & unduh' }
     : { href: '/unduh', label: gratis && !token ? 'Unduh gratis' : 'Unduh dokumen' };
+  // Unduh baru dibuka setelah data inti terisi. Sebelum itu, tombol unduh diganti ajakan mengisi bagian yang masih kurang,
+  // supaya pengguna (terutama di HP) selalu tahu satu langkah berikutnya dan tidak masuk ke halaman unduh dengan CV kosong.
+  const langkahBerikut = ((): { teks: string; langkah: string; field?: string } | null => {
+    const ident = cv.identitas;
+    if (!ident.nama.trim()) return { teks: 'Isi nama', langkah: 'Identitas & kontak', field: 'nama' };
+    if (!ident.posisi.trim()) return { teks: 'Isi posisi', langkah: 'Identitas & kontak', field: 'posisi' };
+    if (!ident.telepon.trim() && !ident.email.trim()) return { teks: 'Isi kontak', langkah: 'Identitas & kontak', field: 'telepon' };
+    if (sisaCv.length > 0) return { teks: 'Ganti contoh', langkah: sisaCv[0].langkah };
+    const k = kemajuan.bagian;
+    if (k['Pengalaman'].status === 'kosong' && k['Pendidikan & keterampilan'].status === 'kosong' && k['Tambahan (opsional)'].status === 'kosong') {
+      return { teks: 'Isi pengalaman', langkah: 'Pengalaman' };
+    }
+    return null;
+  })();
+  function keLangkahBerikut() {
+    if (!langkahBerikut) return;
+    setTab('isi');
+    buka(langkahBerikut.langkah);
+    if (langkahBerikut.field) fokusField(langkahBerikut.field);
+  }
 
   return (
     <AkordeonCtx.Provider value={{ terbuka, buka, subBuka }}>
@@ -572,13 +592,25 @@ export default function BuatPage() {
           <div className="hidden flex-1 items-center justify-center lg:flex">
             <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-dark">Editor CV • tersimpan otomatis</span>
           </div>
-          <Link
-            href={tautanAksi.href}
-            onClick={() => perluPaket && catatEvent('lihat_paket')}
-            className="hidden min-h-[44px] whitespace-nowrap items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark hover:shadow-md sm:inline-flex"
-          >
-            {tautanAksi.label}
-          </Link>
+          {langkahBerikut ? (
+            <button
+              type="button"
+              onClick={keLangkahBerikut}
+              aria-disabled="true"
+              title={`Unduh belum tersedia. ${langkahBerikut.teks} dulu.`}
+              className="hidden min-h-[44px] cursor-not-allowed whitespace-nowrap items-center rounded-xl bg-slate-200 px-4 text-sm font-semibold text-slate-500 sm:inline-flex"
+            >
+              {tautanAksi.label}
+            </button>
+          ) : (
+            <Link
+              href={tautanAksi.href}
+              onClick={() => perluPaket && catatEvent('lihat_paket')}
+              className="hidden min-h-[44px] whitespace-nowrap items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark hover:shadow-md sm:inline-flex"
+            >
+              {tautanAksi.label}
+            </Link>
+          )}
         </div>
         <div
           role="progressbar"
@@ -819,13 +851,24 @@ export default function BuatPage() {
           </details>
 
           <div className="mt-4 hidden lg:block">
-            <Link
-              href={tautanAksi.href}
-              onClick={() => perluPaket && catatEvent('lihat_paket')}
-              className="block rounded-xl bg-brand px-6 py-3.5 text-center font-semibold text-white hover:bg-brand-dark"
-            >
-              {`Lanjut — ${tautanAksi.label.toLowerCase()}`}
-            </Link>
+            {langkahBerikut ? (
+              <button
+                type="button"
+                onClick={keLangkahBerikut}
+                aria-disabled="true"
+                className="block w-full cursor-not-allowed rounded-xl bg-slate-200 px-6 py-3.5 text-center font-semibold text-slate-500"
+              >
+                {`Lengkapi dulu — ${langkahBerikut.teks.toLowerCase()}`}
+              </button>
+            ) : (
+              <Link
+                href={tautanAksi.href}
+                onClick={() => perluPaket && catatEvent('lihat_paket')}
+                className="block rounded-xl bg-brand px-6 py-3.5 text-center font-semibold text-white hover:bg-brand-dark"
+              >
+                {`Lanjut — ${tautanAksi.label.toLowerCase()}`}
+              </Link>
+            )}
           </div>
           </div>
         </section>
@@ -959,13 +1002,23 @@ export default function BuatPage() {
           >
             Lihat Hasil CV
           </button>
-          <Link
-            href={tautanAksi.href}
-            onClick={() => perluPaket && catatEvent('lihat_paket')}
-            className="flex min-h-[48px] flex-1 items-center justify-center rounded-lg bg-brand px-2 text-center text-sm font-semibold text-white"
-          >
-            {tautanAksi.label}
-          </Link>
+          {langkahBerikut ? (
+            <button
+              type="button"
+              onClick={keLangkahBerikut}
+              className="flex min-h-[48px] flex-1 items-center justify-center rounded-lg border-2 border-brand bg-white px-2 text-center text-sm font-semibold leading-tight text-brand-dark"
+            >
+              {langkahBerikut.teks} →
+            </button>
+          ) : (
+            <Link
+              href={tautanAksi.href}
+              onClick={() => perluPaket && catatEvent('lihat_paket')}
+              className="flex min-h-[48px] flex-1 items-center justify-center rounded-lg bg-brand px-2 text-center text-sm font-semibold text-white"
+            >
+              {tautanAksi.label}
+            </Link>
+          )}
         </div>
       </nav>
     </div>
