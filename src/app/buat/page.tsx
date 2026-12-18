@@ -298,7 +298,26 @@ export default function BuatPage() {
     }
   }, [sheet]);
 
-  const hasilPeriksa = useMemo(() => periksaCv(cv), [cv]);
+  // Desain yang tidak mencetak foto: status foto yang sebenarnya dipilih pengguna dibiarkan (kembali berlaku bila desain diganti),
+  // tetapi tidak dihitung sebagai kekurangan di pemeriksaan.
+  const hasilPeriksa = useMemo(
+    () => periksaCv(infoTemplate(cv.template).foto === 'tidak' ? { ...cv, identitas: { ...cv.identitas, tampilFoto: false } } : cv),
+    [cv]
+  );
+
+  // Pindah ke desain yang tidak mendukung foto saat pengguna sedang memakai foto: beri tahu sekali, di mana pun desain diganti.
+  const templateSebelum = useRef<TemplateId | null>(null);
+  useEffect(() => {
+    if (!siap) return;
+    const sebelum = templateSebelum.current;
+    templateSebelum.current = cv.template;
+    if (sebelum === null || sebelum === cv.template) return;
+    const info = infoTemplate(cv.template);
+    const pakaiFoto = cv.identitas.tampilFoto === true || (!!cv.identitas.foto && cv.identitas.tampilFoto !== false);
+    if (info.foto === 'tidak' && pakaiFoto) {
+      toast.tampil(`Desain ${info.nama} tidak mendukung foto. Fotomu tetap tersimpan, tetapi tidak ikut dicetak.`);
+    }
+  }, [siap, cv.template, cv.identitas.tampilFoto, cv.identitas.foto, toast]);
   // Isi contoh (fiktif) yang masih tersisa di CV; dihitung dari kecocokan isi, bukan dari penanda yang bisa mati.
   const sisaCv = useMemo(() => sisaContoh(cv), [cv]);
   // Status per kartu dan persen kemajuan; memakai hasil periksaCv yang sama dengan kartu "Cek kelengkapan".
@@ -1387,7 +1406,10 @@ function BagianIdentitas({
   gantiTemplate: (t: TemplateId) => void;
 }) {
   // Diturunkan langsung dari data CV (aturan yang sama dengan PDF), jadi tetap cocok setelah ganti contoh atau muat cadangan.
-  const modeFoto: 'tanpa' | 'pakai' = cv.identitas.tampilFoto === true || (cv.identitas.foto && cv.identitas.tampilFoto !== false) ? 'pakai' : 'tanpa';
+  // Desain yang tidak mendukung foto selalu dianggap "tanpa foto"; pilihan pengguna tidak diubah dan berlaku lagi bila desain diganti.
+  const tanpaDukunganFoto = infoTemplate(cv.template).foto === 'tidak';
+  const modeFoto: 'tanpa' | 'pakai' =
+    !tanpaDukunganFoto && (cv.identitas.tampilFoto === true || (cv.identitas.foto && cv.identitas.tampilFoto !== false)) ? 'pakai' : 'tanpa';
   // Foto yang sedang diatur posisinya (null = penyesuai tertutup).
   const [sumberAtur, setSumberAtur] = useState<string | null>(null);
   const [galatFoto, setGalatFoto] = useState('');
@@ -1435,10 +1457,12 @@ function BagianIdentitas({
     e.target.value = '';
     if (f) bacaFoto(f);
   };
-  const tombolPilihan = (aktif: boolean) =>
-    aktif
-      ? 'min-h-[48px] rounded-lg border-2 border-brand bg-brand-soft px-3 text-sm font-semibold text-navy-900'
-      : 'min-h-[48px] rounded-lg border border-slate-300 px-3 text-sm hover:border-brand';
+  const tombolPilihan = (aktif: boolean, nonaktif = false) =>
+    nonaktif
+      ? 'min-h-[48px] cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm text-slate-400'
+      : aktif
+        ? 'min-h-[48px] rounded-lg border-2 border-brand bg-brand-soft px-3 text-sm font-semibold text-navy-900'
+        : 'min-h-[48px] rounded-lg border border-slate-300 px-3 text-sm hover:border-brand';
   return (
     <Kartu judul="Identitas & kontak">
       {sumberAtur && (
@@ -1476,26 +1500,30 @@ function BagianIdentitas({
           <button
             type="button"
             aria-pressed={modeFoto === 'pakai'}
-            className={tombolPilihan(modeFoto === 'pakai')}
+            disabled={tanpaDukunganFoto}
+            className={tombolPilihan(modeFoto === 'pakai', tanpaDukunganFoto)}
             onClick={() => setTampilFoto(true)}
           >
             Pakai foto
           </button>
         </div>
-        {/* Pemberitahuan langsung di bawah pilihan: desain ini tidak mencetak foto (foto tetap tersimpan). */}
-        {modeFoto === 'pakai' && infoTemplate(cv.template).foto === 'tidak' && (
+        {/* Pemberitahuan langsung di bawah pilihan: desain ini tidak mendukung foto, jadi "Pakai foto" dinonaktifkan (foto tetap tersimpan). */}
+        {tanpaDukunganFoto && (
           <div role="status" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-            <strong>Desain &quot;{infoTemplate(cv.template).nama}&quot; tidak menampilkan foto.</strong> Fotomu tetap tersimpan, tetapi tidak ikut dicetak di CV ini. Mau CV dengan foto?
+            <strong>Desain &quot;{infoTemplate(cv.template).nama}&quot; tidak mendukung foto,</strong> jadi pilihan &quot;Pakai foto&quot; dinonaktifkan.
+            {cv.identitas.foto ? ' Fotomu tetap tersimpan dan akan dipakai lagi bila kamu ganti desain.' : ''} Mau CV dengan foto?
             <button type="button" onClick={() => gantiTemplate('office-admin')} className="ml-1 min-h-[40px] font-semibold underline">
               Pakai {infoTemplate('office-admin').nama}
             </button>
           </div>
         )}
         {modeFoto === 'tanpa' ? (
-          <p className="mt-2 text-xs text-slate-500">
-            Cocok untuk lamaran lewat portal rekrutmen (ATS) dan perusahaan yang tidak meminta foto.
-            {cv.identitas.foto ? ' Fotomu tidak ikut dicetak, tetapi tetap tersimpan di perangkat ini.' : ''}
-          </p>
+          tanpaDukunganFoto ? null : (
+            <p className="mt-2 text-xs text-slate-500">
+              Cocok untuk lamaran lewat portal rekrutmen (ATS) dan perusahaan yang tidak meminta foto.
+              {cv.identitas.foto ? ' Fotomu tidak ikut dicetak, tetapi tetap tersimpan di perangkat ini.' : ''}
+            </p>
+          )
         ) : (
           <div className="mt-3">
             {cv.identitas.foto && (

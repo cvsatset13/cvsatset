@@ -75,7 +75,11 @@ export default function UnduhPage() {
   }, [cv, punyaSurat, perusahaan, gayaSurat]);
 
   const paragrafSurat = useMemo(() => teksSurat.split(/\n{2,}/).filter((p) => p.trim()), [teksSurat]);
-  const periksa = useMemo(() => (cv ? periksaCv(cv) : null), [cv]);
+  // Desain tanpa dukungan foto: pilihan "pakai foto" tidak dihitung sebagai kekurangan.
+  const periksa = useMemo(
+    () => (cv ? periksaCv(infoTemplate(cv.template).foto === 'tidak' ? { ...cv, identitas: { ...cv.identitas, tampilFoto: false } } : cv) : null),
+    [cv]
+  );
   // Berdasarkan kecocokan isi dengan preset (bukan penanda yang bisa mati saat nama diganti).
   const masihContoh = !!cv && sisaContoh(cv).length > 0;
   const adaKurung = /\[[^\]]*\]/.test(`${teksSurat}\n${emailIsi}\n${cv?.ringkasan ?? ''}`);
