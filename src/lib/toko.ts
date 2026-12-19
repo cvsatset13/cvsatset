@@ -96,7 +96,8 @@ async function sb(path: string, init: RequestInit & { method: string }): Promise
       ...init,
       headers: {
         apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!,
-        authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY!}`,
+        // Kunci lama (service_role) berbentuk JWT dan boleh dikirim sebagai Bearer. Kunci baru (sb_secret_...) bukan JWT: cukup header apikey.
+        ...(process.env.SUPABASE_SERVICE_ROLE_KEY!.startsWith('eyJ') ? { authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY!}` } : {}),
         'content-type': 'application/json',
         prefer: 'return=representation',
         ...(init.headers || {}),

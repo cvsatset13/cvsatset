@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
         method: 'POST',
         headers: {
           apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!,
-          authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY!}`,
+          ...(process.env.SUPABASE_SERVICE_ROLE_KEY!.startsWith('eyJ') ? { authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY!}` } : {}),
           'content-type': 'application/json',
         },
         body: JSON.stringify({ nama }),
