@@ -249,43 +249,31 @@ export default function Beranda() {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200/80 bg-white/80 pb-24 pt-10 md:pb-8">
-        <div className={`${LUANG} grid gap-8 md:grid-cols-[1.35fr_0.65fr_0.8fr]`}>
+      <footer className="border-t border-slate-200/80 bg-white/80 pb-24 pt-8 md:pb-6">
+        <div className={`${LUANG} flex flex-col gap-5 md:flex-row md:items-center md:justify-between`}>
           <div>
-            <Logo className="h-8" />
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-600">
-              Bantu kamu menyusun CV yang jelas, rapi, dan siap dikirim—tanpa perlu membuat akun.
-            </p>
-            <p className="mt-3 max-w-sm rounded-lg bg-brand-soft px-3 py-2 text-xs leading-relaxed text-brand-dark">
-              Isi CV tersimpan di browser perangkatmu. Data dikirim hanya saat preview atau unduhan dibuat.
-            </p>
+            <Logo className="h-7" />
+            <p className="mt-2 max-w-sm text-sm text-slate-600">CV rapi untuk lamaran kerja, tanpa akun. Isi CV tersimpan di browser perangkatmu.</p>
           </div>
-
           <nav aria-label="Navigasi footer">
-            <h2 className="text-sm font-bold text-navy-900">Jelajahi</h2>
-            <ul className="mt-3 space-y-2 text-sm">
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
               <li><Link href="/buat" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Buat CV gratis</Link></li>
-              <li><Link href="/#contoh" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Lihat contoh CV</Link></li>
-              <li><Link href="/paket" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Daftar harga template</Link></li>
-              <li><Link href="/faq" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">FAQ</Link></li>
-              <li><Link href="/refund" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Kebijakan refund</Link></li>
-              <li><Link href="/syarat" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Syarat &amp; ketentuan</Link></li>
-              <li><Link href="/privasi" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Kebijakan privasi</Link></li>
-              <li><Link href="/kontak" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Kontak</Link></li>
+              <li><Link href="/#contoh" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Contoh CV</Link></li>
+              <li><Link href="/paket" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Harga</Link></li>
             </ul>
           </nav>
-
-          <div>
-            <h2 className="text-sm font-bold text-navy-900">Yang perlu diketahui</h2>
-            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-600">
-              <li>Isi dan preview seluruh template dapat digunakan gratis.</li>
-              <li>ATS Minimal dapat diunduh tanpa watermark.</li>
-              <li>Contoh di situs ini bersifat fiktif.</li>
-            </ul>
-          </div>
         </div>
-        <div className={`${LUANG} mt-8 border-t border-slate-200 pt-4 text-xs text-slate-500`}>
-          <p>© {new Date().getFullYear()} CVSatSet. Dibuat untuk membantu proses lamaran kerja.</p>
+        <div className={`${LUANG} mt-6 flex flex-col gap-3 border-t border-slate-200 pt-4 text-xs text-slate-500 md:flex-row md:items-center md:justify-between`}>
+          <p>© {new Date().getFullYear()} CVSatSet. Contoh CV di situs ini bersifat fiktif.</p>
+          <nav aria-label="Informasi hukum dan bantuan">
+            <ul className="flex flex-wrap gap-x-4 gap-y-2">
+              <li><Link href="/faq" className="inline-flex min-h-[32px] items-center rounded hover:text-brand-dark hover:underline">FAQ</Link></li>
+              <li><Link href="/kontak" className="inline-flex min-h-[32px] items-center rounded hover:text-brand-dark hover:underline">Kontak</Link></li>
+              <li><Link href="/syarat" className="inline-flex min-h-[32px] items-center rounded hover:text-brand-dark hover:underline">Syarat &amp; Ketentuan</Link></li>
+              <li><Link href="/refund" className="inline-flex min-h-[32px] items-center rounded hover:text-brand-dark hover:underline">Kebijakan Refund</Link></li>
+              <li><Link href="/privasi" className="inline-flex min-h-[32px] items-center rounded hover:text-brand-dark hover:underline">Kebijakan Privasi</Link></li>
+            </ul>
+          </nav>
         </div>
       </footer>
 
