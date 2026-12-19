@@ -49,6 +49,15 @@ export default function HalamanLegal({ judul, diperbarui, children }: { judul: s
         <Link href="/syarat" className="text-brand-dark underline">
           Syarat &amp; Ketentuan
         </Link>
+        <Link href="/refund" className="text-brand-dark underline">
+          Kebijakan Refund
+        </Link>
+        <Link href="/faq" className="text-brand-dark underline">
+          FAQ
+        </Link>
+        <Link href="/kontak" className="text-brand-dark underline">
+          Kontak
+        </Link>
       </nav>
     </main>
   );

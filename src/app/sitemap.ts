@@ -6,7 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const situs = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '');
   if (!situs) return [];
   const sekarang = new Date();
-  return ['/', '/buat', '/paket'].map((jalur) => ({
+  return ['/', '/buat', '/paket', '/faq', '/refund', '/syarat', '/kontak', '/privasi'].map((jalur) => ({
     url: `${situs}${jalur === '/' ? '' : jalur}`,
     lastModified: sekarang,
   }));

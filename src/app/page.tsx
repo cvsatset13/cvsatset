@@ -267,7 +267,11 @@ export default function Beranda() {
               <li><Link href="/buat" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Buat CV gratis</Link></li>
               <li><Link href="/#contoh" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Lihat contoh CV</Link></li>
               <li><Link href="/paket" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Daftar harga template</Link></li>
-              <li><a href="#judul-faq" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Pertanyaan umum</a></li>
+              <li><Link href="/faq" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">FAQ</Link></li>
+              <li><Link href="/refund" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Kebijakan refund</Link></li>
+              <li><Link href="/syarat" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Syarat &amp; ketentuan</Link></li>
+              <li><Link href="/privasi" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Kebijakan privasi</Link></li>
+              <li><Link href="/kontak" className="rounded text-slate-600 transition hover:text-brand-dark hover:underline">Kontak</Link></li>
             </ul>
           </nav>
 
