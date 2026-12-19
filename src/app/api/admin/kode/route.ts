@@ -92,7 +92,12 @@ async function cekUlangIpaymu(id: string): Promise<NextResponse> {
     console.error('[admin] cek ulang: referensi transaksi tidak cocok', pesanan.id, dibayar.transaksiId);
     return NextResponse.json({ error: 'Referensi transaksi di iPaymu tidak cocok dengan pesanan ini. Periksa manual di dashboard iPaymu.' }, { status: 409 });
   }
-  if (dibayar.jumlah > 0 && dibayar.jumlah !== pesanan.jumlah) {
+  // iPaymu harus melaporkan nominal transaksi yang valid (bilangan bulat positif). Tanpa nominal, jangan setujui.
+  if (!Number.isInteger(dibayar.jumlah) || dibayar.jumlah <= 0) {
+    console.error('[admin] cek ulang: iPaymu tidak mengirim nominal transaksi', pesanan.id, dibayar.transaksiId);
+    return NextResponse.json({ error: 'iPaymu tidak mengirim nominal transaksi. Periksa manual di dashboard iPaymu.' }, { status: 409 });
+  }
+  if (dibayar.jumlah !== pesanan.jumlah) {
     console.error('[admin] cek ulang: nominal tidak cocok', pesanan.id, 'iPaymu', dibayar.jumlah, 'database', pesanan.jumlah);
     return NextResponse.json({ error: 'Nominal di iPaymu berbeda dari pesanan. Periksa manual di dashboard iPaymu.' }, { status: 409 });
   }
