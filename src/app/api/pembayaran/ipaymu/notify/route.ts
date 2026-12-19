@@ -47,9 +47,10 @@ export async function POST(req: NextRequest) {
   const tandaTangan = req.headers.get('x-signature') || teks(data.signature);
   const verifikasi = verifikasiTandaTangan(data, tandaTangan, va);
   if (!verifikasi.sah) {
-    // Jangan catat nilai kunci. Di sandbox, badan mentah dicatat untuk membandingkan format tanda tangan.
-    console.error('[ipaymu-notify] tanda tangan tidak sah; format:', format, 'kunci:', Object.keys(data).sort().join(','));
-    if (lingkungan === 'sandbox') console.error('[ipaymu-notify] badan mentah (sandbox):', mentah.slice(0, 2000));
+    // Jangan catat nilai kunci. Badan mentah (terpotong) dicatat di semua lingkungan supaya format tanda tangan bisa
+    // dibandingkan saat uji pertama; isinya data transaksi, bukan rahasia (kunci HMAC adalah VA, tidak ada di badan).
+    console.error('[ipaymu-notify] tanda tangan tidak sah; format:', format, 'kunci:', Object.keys(data).sort().join(','), 'header x-signature:', tandaTangan ? `ada(${tandaTangan.length})` : 'kosong', 'lingkungan:', lingkungan);
+    console.error('[ipaymu-notify] badan mentah:', mentah.slice(0, 1500));
     return NextResponse.json({ error: 'Invalid Signature' }, { status: 400 });
   }
   console.log('[ipaymu-notify] tanda tangan sah; format:', format, 'varian:', verifikasi.varian);

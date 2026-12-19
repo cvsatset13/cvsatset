@@ -100,6 +100,13 @@ function teks(v: unknown): string {
   return '';
 }
 
+// Bentuk respons tanpa nilai (hanya nama field, tipe, dan panjang teks) supaya aman dicatat di production.
+function bentukData(d: Record<string, unknown>): string {
+  return Object.entries(d)
+    .map(([k, v]) => `${k}:${typeof v}${typeof v === 'string' ? `(${v.length})` : ''}`)
+    .join(', ');
+}
+
 function klasifikasi(pesan: string): KodeGalatIpaymu {
   if (/invalid\s*(ip|domain)/i.test(pesan)) return 'ip_domain';
   if (/signature/i.test(pesan)) return 'tanda_tangan';
@@ -155,6 +162,7 @@ async function panggil(jalur: string, badan: Record<string, unknown>): Promise<R
   }
   // Di sandbox, catat bentuk respons apa adanya (tanpa kunci) supaya field QR dan format lain bisa dipastikan.
   if (lingkungan === 'sandbox') console.log('[ipaymu] respons sandbox', jalur, JSON.stringify(data));
+  else console.log('[ipaymu] bentuk respons production', jalur, bentukData(data as Record<string, unknown>), 'TransactionId:', teks((data as Record<string, unknown>).TransactionId));
   return data as Record<string, unknown>;
 }
 
