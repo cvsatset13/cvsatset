@@ -11,9 +11,21 @@ const openSans = Open_Sans({
 const JUDUL = 'CV SatSet: Bikin CV Profesional Tanpa Bingung Harus Menulis Apa';
 const URAIAN = 'Buat CV langsung dari HP. Pilih posisi pekerjaan, gunakan contoh yang tersedia, isi data, dan lihat hasilnya secara langsung.';
 
+// Nilai NEXT_PUBLIC_SITE_URL yang salah ketik (tanpa https://, ada spasi atau tanda kutip) tidak boleh menggagalkan build.
+function alamatSitus(): URL | undefined {
+  const s = (process.env.NEXT_PUBLIC_SITE_URL || '').trim();
+  if (!s) return undefined;
+  try {
+    return new URL(s);
+  } catch {
+    console.error('[layout] NEXT_PUBLIC_SITE_URL bukan URL valid, metadataBase dilewati:', JSON.stringify(s));
+    return undefined;
+  }
+}
+
 export const metadata: Metadata = {
   // Isi NEXT_PUBLIC_SITE_URL di produksi agar gambar pratinjau tautan (WhatsApp, dll.) memakai domain yang benar.
-  metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
+  metadataBase: alamatSitus(),
   title: JUDUL,
   description: URAIAN,
   applicationName: 'CVSatSet',

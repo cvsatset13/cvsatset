@@ -2,9 +2,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import Logo from '@/components/Logo';
+import { KONTAK_EMAIL } from '@/lib/kontak';
 
-// Isi NEXT_PUBLIC_KONTAK_EMAIL di hosting/.env.local. Dibaca saat build, jadi build ulang setelah mengubahnya.
-const KONTAK_EMAIL = (process.env.NEXT_PUBLIC_KONTAK_EMAIL || '').trim();
+// Email kontak berasal dari src/lib/kontak.ts (env NEXT_PUBLIC_KONTAK_EMAIL bila diisi, bila tidak memakai alamat bawaan).
+
 
 export function TautanKontak() {
   if (KONTAK_EMAIL) {

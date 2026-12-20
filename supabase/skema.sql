@@ -40,3 +40,10 @@ alter table pesanan enable row level security;
 alter table event enable row level security;
 revoke all on pesanan from anon, authenticated;
 revoke all on event from anon, authenticated;
+
+-- Project Supabase baru tidak otomatis memberi izin tabel ke service_role untuk tabel yang dibuat lewat SQL Editor
+-- (galat 42501 "permission denied for table"). Beri izin seperlunya saja; anon dan authenticated tetap tanpa akses.
+grant usage on schema public to service_role;
+grant select, insert, update on public.pesanan to service_role;
+grant select, insert on public.event to service_role;
+grant usage, select on all sequences in schema public to service_role;

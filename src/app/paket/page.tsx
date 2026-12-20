@@ -63,7 +63,7 @@ export default function PaketPage() {
                     <Link href="/bayar?paket=express" className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark">
                       Beli sekarang · {formatRupiah(kategori.harga)}
                     </Link>
-                    <p className="mt-2 text-center text-xs text-slate-500">Bayar lewat QRIS. Aktif setelah pembayaran diverifikasi admin.</p>
+                    <p className="mt-2 text-center text-xs text-slate-500">Bayar lewat QRIS. Aktif otomatis begitu pembayaran terkonfirmasi.</p>
                   </>
                 )}
               </div>

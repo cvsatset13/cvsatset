@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import HalamanLegal, { Bagian, TautanKontak } from '@/components/HalamanLegal';
+import { KONTAK_WA } from '@/lib/kontak';
 
 export const metadata: Metadata = {
   title: 'Kontak | CVSatSet',
   description: 'Hubungi CVSatSet untuk pertanyaan, kendala pembayaran, atau pengajuan refund.',
 };
 
-// Diisi di hosting. Dibaca saat build, jadi build ulang setelah mengubahnya.
-const WA = (process.env.NEXT_PUBLIC_WA_ADMIN || '').replace(/\D/g, '');
+// Nomor WhatsApp dari src/lib/kontak.ts (env NEXT_PUBLIC_WA_ADMIN bila diisi, bila tidak memakai nomor bawaan).
+const WA = KONTAK_WA;
 
 export default function KontakPage() {
   return (

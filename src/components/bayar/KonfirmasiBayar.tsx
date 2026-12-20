@@ -4,6 +4,7 @@
 'use client';
 
 import { formatRupiah } from '@/lib/tipe';
+import { KONTAK_WA } from '@/lib/kontak';
 
 interface Props {
   orderId: string;
@@ -15,7 +16,7 @@ interface Props {
 }
 
 export function tautanWa(orderId: string, total: number): string | null {
-  const nomor = (process.env.NEXT_PUBLIC_WA_ADMIN || '').replace(/\D/g, '');
+  const nomor = KONTAK_WA;
   if (nomor.length < 8) return null;
   const teks = `Halo admin CVSatSet, saya sudah membayar. Nomor referensi: ${orderId}. Nominal: ${formatRupiah(total)}. Mohon diverifikasi.`;
   return `https://wa.me/${nomor}?text=${encodeURIComponent(teks)}`;

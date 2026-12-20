@@ -50,7 +50,7 @@ const FAQ = [
   { t: 'Perlu membuat akun?', j: 'Tidak. Tidak ada akun dan tidak ada langganan.' },
   {
     t: 'Bagaimana data CV saya diperlakukan?',
-    j: 'Isi CV tersimpan di browser perangkatmu, bukan di akun. Saat preview atau unduhan dibuat, isi CV dikirim ke server kami hanya untuk dijadikan PDF, lalu tidak disimpan. Analitik kami anonim: hanya mencatat nama peristiwa (misalnya "membuka halaman"), tanpa isi CV. Untuk pembayaran, kami menyimpan nomor referensi pesanan dan catatan nama pengirim yang kamu isi sendiri. Isi CV tidak termasuk.',
+    j: 'Isi CV tersimpan di browser perangkatmu, bukan di akun. Saat preview atau unduhan dibuat, isi CV dikirim ke server kami hanya untuk dijadikan PDF, lalu tidak disimpan. Analitik kami anonim: hanya mencatat nama peristiwa (misalnya "membuka halaman"), tanpa isi CV. Untuk pembayaran, kami menyimpan nomor referensi pesanan, paket, nominal, dan status pembayaran. Isi CV tidak termasuk.',
   },
   {
     t: 'Data tidak pindah ke HP lain?',
@@ -179,7 +179,7 @@ export default function Beranda() {
             <h2 id="judul-paket" className="mt-2 text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl">
               Harga template
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Isi CV dan preview selalu gratis. ATS Minimal gratis tanpa watermark; template Standard dipreview dengan watermark, lalu dibuka dengan sekali bayar lewat QRIS (aktif setelah diverifikasi admin).</p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Isi CV dan preview selalu gratis. ATS Minimal gratis tanpa watermark; template Standard dipreview dengan watermark, lalu dibuka dengan sekali bayar lewat QRIS (aktif otomatis setelah pembayaran terkonfirmasi).</p>
             <div className="mt-7 grid gap-4 md:grid-cols-3">
               {URUTAN_HARGA.map((id) => {
                 const kategori = KATEGORI_HARGA_TEMPLATE[id];
