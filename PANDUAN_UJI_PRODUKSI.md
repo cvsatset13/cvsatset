@@ -21,7 +21,8 @@ Isi semua variabel berikut di dashboard hosting (Vercel → Project Settings →
 | `IPAYMU_API_KEY` | `SANDBOX-...` | Rahasia server; jangan pakai awalan `NEXT_PUBLIC_` dan jangan ditempel ke chat |
 | `IPAYMU_BASE_URL` | `https://relay.contoh.com/api/v2` | Opsional: relay ber-IP tetap untuk production |
 | `QRIS_MANUAL_AKTIF` | `true` | Hanya nyalakan setelah QRIS asli terpasang |
-| `NEXT_PUBLIC_WA_ADMIN` | `6281234567890` | Opsional |
+| `NEXT_PUBLIC_KONTAK_EMAIL` | `fazafastudio@gmail.com` | Email kontak publik (Kontak, Refund, Syarat, Privasi, FAQ). Bila kosong, pakai bawaan di `src/lib/kontak.ts` |
+| `NEXT_PUBLIC_WA_ADMIN` | `6285966189998` | Opsional; nomor WhatsApp admin untuk kontak dan konfirmasi bayar |
 | `ADMIN_PASSWORD` | `SandiPanjangUnik123` | Minimal 8 karakter |
 | `ENTITLEMENT_SECRET` | `a1b2c3...` (64 hex) | Hasil `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `SUPABASE_URL` | `https://ref.supabase.co` | Wajib di produksi |
@@ -40,6 +41,7 @@ Simpan file `.env.production.example` sebagai referensi, tapi **jangan commit** 
 3. Tempel isi file `supabase/skema.sql` lalu klik **Run**.
 4. Verifikasi tabel `pesanan` dan `event` sudah dibuat.
 5. Pastikan `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` terisi di hosting.
+6. File `supabase/skema.sql` sekarang sudah mencakup grant izin untuk `service_role` (tabel `pesanan`, `event`, dan sequence) supaya server bisa menulis data pesanan tanpa galat 42501.
 
 ---
 
