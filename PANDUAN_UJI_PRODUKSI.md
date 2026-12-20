@@ -14,7 +14,7 @@ Isi semua variabel berikut di dashboard hosting (Vercel → Project Settings →
 
 | Variabel | Nilai Contoh | Keterangan |
 |----------|--------------|------------|
-| `NEXT_PUBLIC_SITE_URL` | `https://cvsatset.com` | Tanpa garis miring di akhir |
+| `NEXT_PUBLIC_SITE_URL` | `https://cvsatset.vercel.app` | Tanpa garis miring di akhir |
 | `PAYMENT_PROVIDER` | `manual` atau `ipaymu` | Wajib di produksi. Biarkan `manual` sampai uji iPaymu (Fase 4B) lulus |
 | `IPAYMU_ENV` | `sandbox` atau `production` | Hanya untuk `ipaymu`. Sengaja tanpa nilai bawaan |
 | `IPAYMU_VA` | `0000001234567890` | Nomor VA merchant (kunci verifikasi webhook). Beda untuk sandbox dan production |
@@ -179,8 +179,8 @@ Hal yang baru bisa dipastikan di sandbox (catat hasilnya):
 ## Fase 6: SEO & Sitemap
 
 1. Pastikan `NEXT_PUBLIC_SITE_URL` diisi di produksi.
-2. Buka `https://domain-produksi-anda.com/robots.txt` — harus menampilkan aturan dan sitemap.
-3. Buka `https://domain-produksi-anda.com/sitemap.xml` — harus mencantumkan URL publik (`/`, `/buat`, `/paket`) dengan domain yang benar.
+2. Buka `https://cvsatset.vercel.app/robots.txt` — harus menampilkan aturan dan sitemap.
+3. Buka `https://cvsatset.vercel.app/sitemap.xml` — harus mencantumkan URL publik (`/`, `/buat`, `/paket`) dengan domain yang benar.
 4. Halaman `/admin`, `/bayar`, `/unduh` harus **tidak terindeks** (meta noindex).
 
 ---
