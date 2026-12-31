@@ -7,7 +7,7 @@ import { DaftarButir, Watermark, terapkanSkala } from './umum';
 import { komposisi } from './adaptif';
 
 /**
- * Creative Folio: header gelap kontras tinggi dengan blok oranye, untuk desainer, content creator, dan marketing.
+ * Creative Folio: header gelap ringkas dengan satu garis aksen oranye, untuk desainer, content creator, dan marketing.
  *
  * Perbedaan yang disengaja dari desain agen:
  * - Slogan Inggris permanen ("Ideas · Execution · Impact", "Make good work impossible to ignore")
@@ -31,12 +31,12 @@ const C = {
 };
 
 const MARGIN = 44;
-const TINGGI_KEPALA = 236;
+const TINGGI_KEPALA = 156;
 const LEBAR_SAMPING = 184;
 const JARAK = 27;
 const ATAS_SAMPING = TINGGI_KEPALA + 26;
 /** Tinggi (pt) yang boleh dipakai kolom kanan di halaman pertama. */
-const BATAS_SAMPING = 490;
+const BATAS_SAMPING = 560;
 
 const s0 = StyleSheet.create({
   halaman: {
@@ -52,31 +52,27 @@ const s0 = StyleSheet.create({
 
   /* Kepala (halaman pertama) */
   kepala: { position: 'absolute', top: 0, left: 0, right: 0, height: TINGGI_KEPALA, backgroundColor: C.gelap, overflow: 'hidden' },
-  blokBesar: { position: 'absolute', top: -68, right: -9, width: 308, height: 308, borderRadius: 56, backgroundColor: C.oranye, transform: 'rotate(24deg)' },
-  garisMiring: { position: 'absolute', top: -34, right: 79, width: 68, height: 232, backgroundColor: C.oranyeMuda, transform: 'rotate(24deg)' },
-  cincin: { position: 'absolute', bottom: -87, right: 8, width: 180, height: 180, borderRadius: 90, borderWidth: 26, borderColor: C.krem },
-  blokNama: { position: 'absolute', top: 46, left: MARGIN, width: 330 },
-  peran: { marginBottom: 10, fontFamily: 'Helvetica-Bold', fontSize: 7.6, letterSpacing: 1.6, color: C.oranye },
-  nama: { fontFamily: 'Helvetica-Bold', lineHeight: 0.95, letterSpacing: -1, color: '#F6F0E6' },
-  aksenNama: { width: 38, height: 2, marginTop: 16, backgroundColor: C.oranye },
+  aksenKepala: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 5, backgroundColor: C.oranye },
+  blokNama: { position: 'absolute', top: 28, left: MARGIN, width: 380 },
+  peran: { marginBottom: 8, fontFamily: 'Helvetica-Bold', fontSize: 8.5, letterSpacing: 1.4, color: C.oranye },
+  nama: { fontFamily: 'Helvetica-Bold', lineHeight: 1.1, letterSpacing: -0.5, color: '#F6F0E6' },
   bingkaiFoto: {
     position: 'absolute',
-    top: 52,
+    top: 24,
     right: MARGIN,
-    width: 92,
-    height: 108,
-    borderWidth: 4,
+    width: 76,
+    height: 92,
+    borderWidth: 3,
     borderColor: C.kertas,
     backgroundColor: C.oranye,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    transform: 'rotate(3deg)',
   },
-  foto: { width: 84, height: 100, objectFit: 'cover' },
+  foto: { width: 70, height: 86, objectFit: 'cover' },
   inisial: { fontFamily: 'Helvetica-Bold', fontSize: 28, color: C.gelap },
-  kontak: { position: 'absolute', left: MARGIN, right: MARGIN, bottom: 20, flexDirection: 'row', flexWrap: 'wrap' },
-  kontakTeks: { marginRight: 16, fontFamily: 'Helvetica-Bold', fontSize: 8, color: '#B8B6AF' },
+  kontak: { position: 'absolute', left: MARGIN, right: MARGIN, bottom: 18, flexDirection: 'row', flexWrap: 'wrap' },
+  kontakTeks: { marginRight: 14, fontSize: 8.5, color: '#E4E1D9' },
 
   /* Kolom utama */
   judul: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 10, paddingBottom: 4, borderBottomWidth: 0.8, borderBottomColor: C.garis },
@@ -90,13 +86,13 @@ const s0 = StyleSheet.create({
   // instansi, dan peran tidak bertumpuk pada entri pengalaman maupun proyek.
   entriJudul: { flex: 1, fontFamily: 'Helvetica-Bold', fontSize: 9.8, lineHeight: 12.8 },
   entriSub: { fontSize: 9.5, lineHeight: 12.4, color: C.redup },
-  waktu: { marginLeft: 8, flexShrink: 0, fontFamily: 'Helvetica-Bold', fontSize: 7, letterSpacing: 0.3, color: '#8D8A80', paddingTop: 1.5 },
+  waktu: { marginLeft: 8, flexShrink: 0, fontFamily: 'Helvetica-Bold', fontSize: 8, letterSpacing: 0.3, color: '#66635A', paddingTop: 1.5 },
   catatan: { marginTop: 2, fontSize: 9.5, color: C.redup },
   urutEntri: { width: 20, fontFamily: 'Times-Roman', fontSize: 11, color: '#A8A59B' },
 
   kartuProyek: { backgroundColor: C.kartu, borderWidth: 0.7, borderColor: C.kartuGaris, padding: 8, marginBottom: 7 },
   proyekNo: { fontFamily: 'Times-Roman', fontSize: 13, color: '#C4C0B5' },
-  peranProyek: { marginTop: 2, fontSize: 7, lineHeight: 9.2, letterSpacing: 0.8, color: '#8D8A80' },
+  peranProyek: { marginTop: 2, fontSize: 8, lineHeight: 10.4, letterSpacing: 0.5, color: '#66635A' },
 
   /* Kolom kanan */
   garisSamping: { position: 'absolute', top: ATAS_SAMPING - 8, bottom: 40, width: 2.2, backgroundColor: C.oranye },
@@ -109,12 +105,12 @@ const s0 = StyleSheet.create({
     paddingHorizontal: 9,
     backgroundColor: C.oranye,
     fontFamily: 'Helvetica-Bold',
-    fontSize: 7.4,
+    fontSize: 8.5,
     letterSpacing: 1.3,
     color: '#ffffff',
   },
   labelBiasa: { marginBottom: 8, fontFamily: 'Helvetica-Bold', fontSize: 8.4, letterSpacing: 1.3 },
-  skillCell: { width: '50%', flexDirection: 'row', alignItems: 'flex-start', marginBottom: 5, paddingRight: 4 },
+  skillCell: { width: '100%', flexDirection: 'row', alignItems: 'flex-start', marginBottom: 5 },
   titik: { width: 4, height: 4, borderRadius: 2, backgroundColor: C.oranye, marginTop: 4, marginRight: 6 },
   daftarTeks: { flex: 1, fontSize: 9.5, lineHeight: 1.4 },
   kotakKecil: { width: 4, height: 4, backgroundColor: C.oranye, marginTop: 4, marginRight: 6 },
@@ -132,9 +128,9 @@ const s0 = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: C.gelap,
     fontFamily: 'Helvetica-Bold',
-    fontSize: 6.6,
-    letterSpacing: 1.3,
-    color: '#8E8D87',
+    fontSize: 8,
+    letterSpacing: 1,
+    color: '#B8B6AF',
   },
 });
 
@@ -143,10 +139,10 @@ const baris = (teks: string, lebarKarakter: number) => Math.max(1, Math.ceil(tek
 /** Nama huruf besar tebal itu lebar, jadi ukuran turun lebih cepat. */
 function ukuranNama(nama: string): number {
   const n = nama.length;
-  if (n <= 12) return 40;
-  if (n <= 18) return 34;
-  if (n <= 26) return 28;
-  return 22;
+  if (n <= 12) return 32;
+  if (n <= 18) return 28;
+  if (n <= 26) return 22;
+  return 20;
 }
 
 function Judul({ s, nomor, teks }: { s: typeof s0; nomor: string; teks: string }) {
@@ -185,8 +181,8 @@ function EntriBiasa({ s, sk, e, urut }: { s: typeof s0; sk: Skala; e: Entri; uru
 }
 
 function KartuProyek({ s, sk, e, urut }: { s: typeof s0; sk: Skala; e: Entri; urut: number }) {
-  // Judul proyek dipilih dari nama proyek, bukan label umum seperti "Proyek Klien". Tinggi header dibuat tetap
-  // supaya butir tidak pernah naik menimpa judul pada renderer PDF.
+  // Judul proyek dipilih dari nama proyek, bukan label umum seperti "Proyek Klien". Tingginya mengikuti isi agar
+  // nama kampanye yang panjang tidak terpotong.
   const kepala = e.judul;
   return (
     <View wrap={false} style={s.kartuProyek}>
@@ -195,7 +191,7 @@ function KartuProyek({ s, sk, e, urut }: { s: typeof s0; sk: Skala; e: Entri; ur
         {e.waktu ? <Text style={s.waktu}>{e.waktu}</Text> : null}
       </View>
       {kepala ? (
-        <View style={{ height: uk(16, sk), marginBottom: jr(3, sk), overflow: 'hidden' }}>
+        <View style={{ marginBottom: jr(3, sk) }}>
           <Text style={[s.entriJudul, { flex: 0, fontSize: uk(9.6, sk), lineHeight: uk(12.6, sk) }]}>{kepala}</Text>
         </View>
       ) : null}
@@ -233,7 +229,7 @@ export function HalamanCreativeFolio({ cv, watermark }: { cv: CvData; watermark:
   // kaki tetap, supaya pembagian blok ke kolom kanan tidak meleset.
   const sk = komposisi(cv).sk;
   const s = terapkanSkala(s0, sk, [
-    'halaman', 'kepala', 'blokBesar', 'garisMiring', 'cincin', 'blokNama', 'peran', 'nama', 'aksenNama', 'bingkaiFoto', 'foto', 'inisial',
+    'halaman', 'kepala', 'aksenKepala', 'blokNama', 'peran', 'nama', 'bingkaiFoto', 'foto', 'inisial',
     'kontak', 'kontakTeks', 'garisSamping', 'samping', 'blokSamping', 'labelOranye', 'labelBiasa', 'skillCell', 'titik', 'daftarTeks',
     'kotakKecil', 'sertifikatBaris', 'kaki',
   ]);
@@ -254,7 +250,7 @@ export function HalamanCreativeFolio({ cv, watermark }: { cv: CvData; watermark:
       kunci: 'keterampilan',
       judul: 'Keahlian',
       label: true,
-      tinggi: 34 + Math.ceil(skill.length / 2) * (skill.some((k) => k.length > 14) ? 24 : 15),
+      tinggi: 34 + skill.reduce((t, k) => t + baris(k, 30) * 13 + 5, 0),
       isi: (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {skill.map((k, i) => (
@@ -380,14 +376,11 @@ export function HalamanCreativeFolio({ cv, watermark }: { cv: CvData; watermark:
     <Page size="A4" style={s.halaman}>
       {/* Kepala: halaman pertama saja */}
       <View style={s.kepala}>
-        <View style={s.blokBesar} />
-        <View style={s.garisMiring} />
-        <View style={s.cincin} />
+        <View style={s.aksenKepala} />
 
         <View style={s.blokNama}>
           {posisi ? <Text style={s.peran}>{besarkan(posisi)}</Text> : null}
           <Text style={[s.nama, { fontSize: ukuranNama(nama) }]}>{besarkan(nama)}</Text>
-          <View style={s.aksenNama} />
         </View>
 
         {tampilFoto ? (
@@ -397,7 +390,7 @@ export function HalamanCreativeFolio({ cv, watermark }: { cv: CvData; watermark:
         ) : null}
 
         {kontak.length > 0 ? (
-          <View style={s.kontak}>
+          <View style={[s.kontak, tampilFoto ? { right: MARGIN + 92 } : {}]}>
             {kontak.map((k, i) => (
               <Text key={i} style={s.kontakTeks}>
                 {k.teks}
