@@ -51,9 +51,9 @@ export default function PaketPage() {
               <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={`Desain dalam kategori ${kategori.label}`}>
                 {templates.map((template) => (
                   <li key={template.id}>
-                    <span className="inline-flex min-h-[36px] items-center rounded-full border border-slate-300 bg-white px-3 text-xs font-medium text-navy-900">
+                    <Link href={`/buat?template=${template.id}`} className="inline-flex min-h-[44px] items-center rounded-full border border-slate-300 bg-white px-3 text-xs font-medium text-navy-900 underline underline-offset-2 hover:border-brand">
                       {template.nama}
-                    </span>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -65,10 +65,13 @@ export default function PaketPage() {
                 )}
                 {kategoriHarga === 'standard' && (
                   <>
-                    <Link href="/bayar?paket=express" className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark">
-                      Beli sekarang · {formatRupiah(kategori.harga)}
+                    <Link href="/buat" className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark">
+                      Buat CV dulu (gratis)
                     </Link>
-                    <p className="mt-2 text-center text-xs text-slate-500">Bayar lewat QRIS. Aktif otomatis begitu pembayaran terkonfirmasi.</p>
+                    <Link href="/bayar?paket=express" className="mt-1 flex min-h-[44px] w-full items-center justify-center text-sm font-semibold text-brand-dark underline">
+                      Sudah punya CV di sini? Bayar {formatRupiah(kategori.harga)}
+                    </Link>
+                    <p className="mt-1 text-center text-xs text-slate-500">Bayar lewat QRIS. Aktif otomatis begitu pembayaran terkonfirmasi.</p>
                   </>
                 )}
               </div>
@@ -93,9 +96,9 @@ export default function PaketPage() {
           </ul>
           <Link
             href="/bayar?paket=siap_melamar"
-            className="mt-5 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-sm hover:bg-brand-dark sm:w-auto"
+            className="mt-5 flex min-h-[48px] w-full items-center justify-center rounded-xl border-2 border-brand bg-white px-5 text-sm font-semibold text-brand-dark hover:bg-brand-soft sm:w-auto"
           >
-            Beli paket lengkap · {formatRupiah(PAKET.siap_melamar.harga)}
+            Sudah punya CV di sini? Bayar {formatRupiah(PAKET.siap_melamar.harga)}
           </Link>
         </article>
       )}

@@ -431,6 +431,10 @@ function TampilanBayar() {
         <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-5 text-center" role="alert">
           <p className="font-semibold text-red-700">Pembayaran gagal atau ditolak.</p>
           <p className="mt-1 text-xs text-red-600">Jika kamu sudah terlanjur membayar, simpan bukti bayar dan hubungi pemilik situs dengan nomor referensi {orderId}.</p>
+          <Link href="/kontak" className="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-red-700 underline">
+            Hubungi kami
+          </Link>
+          <br />
           <button onClick={buatPesanan} className="mt-3 min-h-[44px] rounded-lg bg-navy-900 px-6 font-semibold text-white">
             Buat pesanan baru
           </button>
@@ -441,6 +445,10 @@ function TampilanBayar() {
         <div className="mt-6 rounded-xl border border-slate-300 bg-slate-100 p-5 text-center" role="alert">
           <p className="font-semibold text-slate-700">Pesanan kedaluwarsa.</p>
           <p className="mt-1 text-xs text-slate-500">Jika kamu sudah membayar sebelum batas waktu, hubungi pemilik situs dengan nomor referensi {orderId}.</p>
+          <Link href="/kontak" className="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-slate-700 underline">
+            Hubungi kami
+          </Link>
+          <br />
           <button onClick={buatPesanan} className="mt-3 min-h-[44px] rounded-lg bg-navy-900 px-6 font-semibold text-white">
             Buat pesanan baru
           </button>

@@ -629,11 +629,10 @@ export default function BuatPage() {
             <button
               type="button"
               onClick={keLangkahBerikut}
-              aria-disabled="true"
-              title={`Unduh belum tersedia. ${langkahBerikut.teks} dulu.`}
-              className="hidden min-h-[44px] cursor-not-allowed whitespace-nowrap items-center rounded-xl bg-slate-200 px-4 text-sm font-semibold text-slate-500 sm:inline-flex"
+              title={`${langkahBerikut.teks} dulu, lalu unduh.`}
+              className="hidden min-h-[44px] whitespace-nowrap items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark sm:inline-flex"
             >
-              {tautanAksi.label}
+              {`Lanjut: ${langkahBerikut.teks.toLowerCase()}`}
             </button>
           ) : (
             <Link
@@ -893,10 +892,9 @@ export default function BuatPage() {
               <button
                 type="button"
                 onClick={keLangkahBerikut}
-                aria-disabled="true"
-                className="block w-full cursor-not-allowed rounded-xl bg-slate-200 px-6 py-3.5 text-center font-semibold text-slate-500"
+                className="block w-full rounded-xl bg-brand px-6 py-3.5 text-center font-semibold text-white hover:bg-brand-dark"
               >
-                {`Lengkapi dulu — ${langkahBerikut.teks.toLowerCase()}`}
+                {`Lanjut: ${langkahBerikut.teks.toLowerCase()} →`}
               </button>
             ) : (
               <Link
