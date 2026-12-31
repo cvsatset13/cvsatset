@@ -41,7 +41,7 @@ const BATAS_SAMPING = 560;
 const s0 = StyleSheet.create({
   halaman: {
     paddingTop: 36,
-    paddingBottom: 50,
+    paddingBottom: 34,
     paddingHorizontal: MARGIN,
     backgroundColor: C.kertas,
     fontFamily: 'Helvetica',
@@ -78,7 +78,7 @@ const s0 = StyleSheet.create({
   judul: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 10, paddingBottom: 4, borderBottomWidth: 0.8, borderBottomColor: C.garis },
   judulTeks: { fontFamily: 'Helvetica-Bold', fontSize: 9, letterSpacing: 1.6 },
   nomor: { fontFamily: 'Times-Roman', fontSize: 20, lineHeight: 1, color: '#B4B0A6' },
-  bagian: { marginBottom: 16 },
+  bagian: { marginBottom: 11 },
   ringkasan: { fontSize: 9.5, lineHeight: 1.7, color: C.redup },
 
   baris: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -90,7 +90,7 @@ const s0 = StyleSheet.create({
   catatan: { marginTop: 2, fontSize: 9.5, color: C.redup },
   urutEntri: { width: 20, fontFamily: 'Times-Roman', fontSize: 11, color: '#A8A59B' },
 
-  kartuProyek: { backgroundColor: C.kartu, borderWidth: 0.7, borderColor: C.kartuGaris, padding: 8, marginBottom: 7 },
+  kartuProyek: { backgroundColor: C.kartu, borderWidth: 0.7, borderColor: C.kartuGaris, padding: 7, marginBottom: 5 },
   proyekNo: { fontFamily: 'Times-Roman', fontSize: 13, color: '#C4C0B5' },
   peranProyek: { marginTop: 2, fontSize: 8, lineHeight: 10.4, letterSpacing: 0.5, color: '#66635A' },
 
@@ -303,6 +303,26 @@ export function HalamanCreativeFolio({ cv, watermark }: { cv: CvData; watermark:
       dipindah.push(b);
     }
   }
+  /* Pendidikan ikut ke kolom kanan bila muat dan kolom utama tetap punya isi, supaya tidak tumpah ke halaman 2. */
+  const didik = ambil('pendidikan');
+  let pendidikanDiSamping = false;
+  if (didik && ['pengalaman', 'magang', 'proyek', 'organisasi'].some((k) => ambil(k))) {
+    const tinggi = 28 + didik.entri.reduce((t, e) => t + (baris([e.sub, e.judul].filter(Boolean).join(' — '), 28) + baris([e.waktu, e.catatan].filter(Boolean).join(' · '), 30)) * 13 + 8, 0);
+    if (terpakai + tinggi + 18 <= BATAS_SAMPING) {
+      pendidikanDiSamping = true;
+      disamping.push({
+        kunci: 'pendidikan',
+        judul: didik.judul,
+        tinggi,
+        isi: didik.entri.map((e, i) => (
+          <View key={i} wrap={false} style={s.sertifikatBaris}>
+            <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 9.5 }}>{[e.sub, e.judul].filter(Boolean).join(' — ')}</Text>
+            {e.waktu || e.catatan ? <Text style={s0.entriSub}>{[e.waktu, e.catatan].filter(Boolean).join(' · ')}</Text> : null}
+          </View>
+        )),
+      });
+    }
+  }
   const adaSamping = disamping.length > 0;
 
   /* Kolom utama. Nomor dihitung berurutan walau ada bagian yang kosong atau disembunyikan. */
@@ -353,7 +373,7 @@ export function HalamanCreativeFolio({ cv, watermark }: { cv: CvData; watermark:
     );
   }
   const pendidikan = ambil('pendidikan');
-  if (pendidikan) {
+  if (pendidikan && !pendidikanDiSamping) {
     utama.push(
       <View key="pendidikan" style={s.bagian}>
         <Judul s={s} nomor={nomor()} teks={pendidikan.judul} />
@@ -417,7 +437,7 @@ export function HalamanCreativeFolio({ cv, watermark }: { cv: CvData; watermark:
 
       {/* Kolom utama: mengalir ke halaman berikutnya */}
       <View style={{ marginRight: adaSamping ? LEBAR_SAMPING + JARAK : 0 }}>
-        <View style={{ height: TINGGI_KEPALA - 36 + 26 }} />
+        <View style={{ height: TINGGI_KEPALA - 36 + 18 }} />
         {utama}
       </View>
 
