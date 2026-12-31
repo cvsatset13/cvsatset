@@ -82,17 +82,17 @@ const s0 = StyleSheet.create({
   ringkasan: { fontSize: 9.5, lineHeight: 1.7, color: C.redup },
 
   baris: { flexDirection: 'row', justifyContent: 'space-between' },
-  // React-PDF membaca angka lineHeight sebagai point, bukan pengali font. Gunakan nilai eksplisit agar judul,
-  // instansi, dan peran tidak bertumpuk pada entri pengalaman maupun proyek.
-  entriJudul: { flex: 1, fontFamily: 'Helvetica-Bold', fontSize: 9.8, lineHeight: 12.8 },
-  entriSub: { fontSize: 9.5, lineHeight: 12.4, color: C.redup },
+  // lineHeight di react-pdf adalah PENGALI ukuran huruf, bukan point. Nilai seperti 12.8 membuat satu baris setinggi
+  // lebih dari 100pt dan mendorong isi ke halaman 2.
+  entriJudul: { fontFamily: 'Helvetica-Bold', fontSize: 9.8, lineHeight: 1.3 },
+  entriSub: { fontSize: 9.5, lineHeight: 1.3, color: C.redup },
   waktu: { marginLeft: 8, flexShrink: 0, fontFamily: 'Helvetica-Bold', fontSize: 8, letterSpacing: 0.3, color: '#66635A', paddingTop: 1.5 },
   catatan: { marginTop: 2, fontSize: 9.5, color: C.redup },
   urutEntri: { width: 20, fontFamily: 'Times-Roman', fontSize: 11, color: '#A8A59B' },
 
   kartuProyek: { backgroundColor: C.kartu, borderWidth: 0.7, borderColor: C.kartuGaris, padding: 7, marginBottom: 5 },
   proyekNo: { fontFamily: 'Times-Roman', fontSize: 13, color: '#C4C0B5' },
-  peranProyek: { marginTop: 2, fontSize: 8, lineHeight: 10.4, letterSpacing: 0.5, color: '#66635A' },
+  peranProyek: { marginTop: 2, fontSize: 8, lineHeight: 1.3, letterSpacing: 0.5, color: '#66635A' },
 
   /* Kolom kanan */
   garisSamping: { position: 'absolute', top: ATAS_SAMPING - 8, bottom: 40, width: 2.2, backgroundColor: C.oranye },
@@ -167,7 +167,7 @@ function EntriBiasa({ s, sk, e, urut }: { s: typeof s0; sk: Skala; e: Entri; uru
           <View style={{ flex: 1 }}>
             {kepala ? (
               <View>
-                <Text style={[s.entriJudul, { lineHeight: uk(12.8, sk) }]}>{kepala}</Text>
+                <Text style={s.entriJudul}>{kepala}</Text>
               </View>
             ) : null}
           </View>
@@ -192,7 +192,7 @@ function KartuProyek({ s, sk, e, urut }: { s: typeof s0; sk: Skala; e: Entri; ur
       </View>
       {kepala ? (
         <View style={{ marginBottom: jr(3, sk) }}>
-          <Text style={[s.entriJudul, { flex: 0, fontSize: uk(9.6, sk), lineHeight: uk(12.6, sk) }]}>{kepala}</Text>
+          <Text style={[s.entriJudul, { fontSize: uk(9.6, sk) }]}>{kepala}</Text>
         </View>
       ) : null}
       {e.butir.length ? <DaftarButir butir={e.butir} ukuran={uk(9.5, sk)} warna="#4A4842" /> : null}
@@ -206,7 +206,7 @@ function EntriPendidikan({ s, sk, e }: { s: typeof s0; sk: Skala; e: Entri }) {
   return (
     <View wrap={false} style={{ marginBottom: jr(8, sk) }}>
       <View style={s.baris}>
-        <Text style={[s.entriJudul, { fontSize: uk(9.5, sk), lineHeight: uk(12.4, sk) }]}>{kepala}</Text>
+        <Text style={[s.entriJudul, { flex: 1, fontSize: uk(9.5, sk) }]}>{kepala}</Text>
         {e.waktu ? <Text style={s.waktu}>{e.waktu}</Text> : null}
       </View>
       {e.catatan ? <Text style={s.catatan}>{e.catatan}</Text> : null}
