@@ -164,7 +164,7 @@ export default function UnduhPage() {
         simpanBlob(new Blob([hasil.data], { type: 'application/pdf' }), `${namaBerkas(cv, jenis === 'surat' ? 'surat-lamaran' : 'cv')}.pdf`);
         setPesan('PDF diunduh. Jika tidak terjadi apa-apa, izinkan unduhan di browser.');
       }
-      catatEvent('unduh_berhasil');
+      catatEvent(jenis !== 'surat' && gratis ? 'unduh_gratis' : 'unduh_berbayar');
     } catch (e) {
       setGalat(e instanceof Error ? e.message : 'Terjadi kesalahan saat membuat dokumen.');
     } finally {
@@ -237,7 +237,7 @@ export default function UnduhPage() {
       <Link href="/" className="mb-4 block w-fit">
         <Logo />
       </Link>
-      <Link href="/buat" className="text-sm text-brand hover:underline">
+      <Link href="/buat" className="inline-flex min-h-[44px] items-center text-sm text-brand hover:underline">
         ← Kembali ke editor (revisi tanpa biaya)
       </Link>
       <h1 className="mt-3 text-2xl font-bold text-navy-900">Unduh dokumen</h1>
@@ -497,7 +497,7 @@ export default function UnduhPage() {
             onChange={(e) => setIdPulih(e.target.value)}
             placeholder="CVS-XXXXX-XXXXX-XXXXX-XXXXX"
             autoCapitalize="characters"
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono text-base sm:text-sm"
+            className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono text-base sm:text-sm"
             aria-label="Nomor referensi pesanan"
           />
           <button onClick={() => pulihkan(idPulih)} disabled={memulihkan || !idPulih.trim()} className="min-h-[44px] rounded-lg bg-navy-900 px-4 text-sm font-semibold text-white disabled:opacity-50">

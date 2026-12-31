@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Logo from '@/components/Logo';
+import { LacakPaket } from '@/components/LacakLanding';
 import { KATEGORI_HARGA_TEMPLATE, TEMPLATE_UTAMA, type KategoriHargaTemplate } from '@/lib/templates';
 import { PAKET, formatRupiah } from '@/lib/tipe';
 
@@ -18,15 +19,19 @@ const KELAS_KATEGORI: Record<KategoriHargaTemplate, string> = {
 export default function PaketPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
+      <LacakPaket />
       <Link href="/" className="mb-4 block w-fit">
         <Logo />
       </Link>
-      <Link href="/" className="text-sm text-brand hover:underline">
+      <Link href="/" className="inline-flex min-h-[44px] items-center text-sm text-brand hover:underline">
         ← Kembali ke beranda
       </Link>
       <h1 className="mt-4 text-3xl font-bold text-navy-900">Daftar harga template</h1>
       <p className="mt-2 max-w-2xl text-slate-600">
         Pilih desain dan lihat previewnya di editor. ATS Minimal dapat dipakai dan diunduh gratis tanpa watermark. Template Standard dapat dipreview gratis (dengan watermark) dan dibuka dengan sekali bayar.
+      </p>
+      <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
+        Paket berbayar berlaku 7 hari sejak pembayaran terverifikasi: revisi dan unduh ulang tanpa biaya tambahan selama masa itu.
       </p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">

@@ -50,7 +50,7 @@ const FAQ = [
   { t: 'Perlu membuat akun?', j: 'Tidak. Tidak ada akun dan tidak ada langganan.' },
   {
     t: 'Bagaimana data CV saya diperlakukan?',
-    j: 'Isi CV tersimpan di browser perangkatmu, bukan di akun. Saat preview atau unduhan dibuat, isi CV dikirim ke server kami hanya untuk dijadikan PDF, lalu tidak disimpan. Analitik kami anonim: hanya mencatat nama peristiwa (misalnya "membuka halaman"), tanpa isi CV. Untuk pembayaran, kami menyimpan nomor referensi pesanan, paket, nominal, dan status pembayaran. Isi CV tidak termasuk.',
+    j: 'Isi CV tersimpan di browser perangkatmu, bukan di akun. Saat preview atau unduhan dibuat, isi CV dikirim ke server kami hanya untuk dijadikan PDF, lalu tidak disimpan. Analitik kami anonim: hanya mencatat nama peristiwa (misalnya "membuka halaman") dan label sumber kunjungan dari tautan (misalnya "tiktok"), tanpa isi CV. Untuk pembayaran, kami menyimpan nomor referensi pesanan, paket, nominal, dan status pembayaran. Isi CV tidak termasuk.',
   },
   {
     t: 'Data tidak pindah ke HP lain?',
@@ -92,13 +92,13 @@ export default function Beranda() {
           <div className={`${LUANG} relative grid items-center gap-7 py-9 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12`}>
             <div>
               <p className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-bold tracking-wide text-brand-dark shadow-sm ring-1 ring-brand-100">
-                CV untuk lamaran kerja, langsung dari HP
+                CV untuk kerja pertama, langsung dari HP
               </p>
               <h1 className="mt-4 max-w-2xl text-3xl font-extrabold leading-tight tracking-tight text-navy-900 sm:text-5xl">
-                Bikin CV yang jelas dan rapi, <span className="text-brand">tanpa bingung menulisnya.</span>
+                Belum punya pengalaman kerja? <span className="text-brand">Tetap bisa bikin CV yang rapi.</span>
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                Pilih posisi yang kamu lamar, pakai panduan sesuai kebutuhanmu, lalu lihat hasil A4-nya saat itu juga. Isi dan preview gratis; ATS Minimal juga dapat diunduh tanpa watermark.
+                Untuk lulusan SMA/SMK dan fresh graduate yang melamar kerja pertama. Isi dari HP dengan panduan sesuai posisi: kasir, admin, barista, dan lainnya. ATS Minimal bisa diunduh gratis tanpa watermark.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <TautanMulai href="/buat" className={tombolUtama} utama>
@@ -146,7 +146,7 @@ export default function Beranda() {
             <div className="mx-auto max-w-2xl text-center">
               <p className={labelBagian}>Lihat hasilnya</p>
               <h2 id="judul-contoh" className="mt-2 text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl">
-                Pilih template CV yang sudah teruji.
+                Pilih template CV-mu.
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">Geser untuk membandingkan gaya, lalu pilih desain yang paling terasa tepat untuk lamaranmu.</p>
             </div>
@@ -180,6 +180,9 @@ export default function Beranda() {
               Harga template
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Isi CV dan preview selalu gratis. ATS Minimal gratis tanpa watermark; template Standard dipreview dengan watermark, lalu dibuka dengan sekali bayar lewat QRIS (aktif otomatis setelah pembayaran terkonfirmasi).</p>
+            <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
+              Paket berbayar berlaku 7 hari sejak pembayaran terverifikasi: revisi dan unduh ulang tanpa biaya tambahan selama masa itu.
+            </p>
             <div className="mt-7 grid gap-4 md:grid-cols-3">
               {URUTAN_HARGA.map((id) => {
                 const kategori = KATEGORI_HARGA_TEMPLATE[id];

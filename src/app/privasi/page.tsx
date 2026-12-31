@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivasiPage() {
   return (
-    <HalamanLegal judul="Kebijakan Privasi" diperbarui="19 Desember 2026">
+    <HalamanLegal judul="Kebijakan Privasi" diperbarui="29 Desember 2026">
       <Bagian judul="Ringkasan">
         <p>CVSatSet tidak memakai akun. Isi CV-mu tersimpan di browser perangkatmu, bukan di server kami.</p>
       </Bagian>
@@ -25,7 +25,8 @@ export default function PrivasiPage() {
             Isi CV tidak termasuk.
           </li>
           <li>
-            <span className="font-semibold">Analitik anonim</span>: hanya nama peristiwa, misalnya &quot;membuka halaman&quot;. Tanpa isi CV dan tanpa data pribadi.
+            <span className="font-semibold">Analitik anonim</span>: nama peristiwa, misalnya &quot;membuka halaman&quot;, dan label sumber kunjungan dari tautan yang kamu buka (misalnya
+            &quot;tiktok&quot;). Label itu disimpan di browsermu dan dipakai paling lama 7 hari. Tanpa isi CV dan tanpa data pribadi.
           </li>
           <li>
             <span className="font-semibold">Data teknis</span> seperti alamat IP dicatat sementara oleh server untuk keamanan dan pembatasan penyalahgunaan.

@@ -12,6 +12,13 @@ export function LacakKunjungan() {
   return null;
 }
 
+export function LacakPaket() {
+  useEffect(() => {
+    catatEvent('lihat_paket');
+  }, []);
+  return null;
+}
+
 // `utama` menandai tombol CTA yang sedang menjadi sorotan di halaman; BarMulaiMobile bersembunyi selama salah satunya terlihat.
 export function TautanMulai({ href, className, children, utama = false }: { href: string; className?: string; children: ReactNode; utama?: boolean }) {
   return (

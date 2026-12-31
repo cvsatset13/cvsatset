@@ -638,7 +638,7 @@ export default function BuatPage() {
           ) : (
             <Link
               href={tautanAksi.href}
-              onClick={() => perluPaket && catatEvent('lihat_paket')}
+              onClick={() => perluPaket && catatEvent('klik_bayar')}
               className="hidden min-h-[44px] whitespace-nowrap items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark hover:shadow-md sm:inline-flex"
             >
               {tautanAksi.label}
@@ -901,7 +901,7 @@ export default function BuatPage() {
             ) : (
               <Link
                 href={tautanAksi.href}
-                onClick={() => perluPaket && catatEvent('lihat_paket')}
+                onClick={() => perluPaket && catatEvent('klik_bayar')}
                 className="block rounded-xl bg-brand px-6 py-3.5 text-center font-semibold text-white hover:bg-brand-dark"
               >
                 {`Lanjut — ${tautanAksi.label.toLowerCase()}`}
@@ -1051,7 +1051,7 @@ export default function BuatPage() {
           ) : (
             <Link
               href={tautanAksi.href}
-              onClick={() => perluPaket && catatEvent('lihat_paket')}
+              onClick={() => perluPaket && catatEvent('klik_bayar')}
               className="flex min-h-[48px] flex-1 items-center justify-center rounded-lg bg-brand px-2 text-center text-sm font-semibold text-white"
             >
               {tautanAksi.label}

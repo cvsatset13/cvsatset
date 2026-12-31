@@ -34,6 +34,14 @@ create table if not exists event (
   waktu timestamptz not null default now()
 );
 
+-- Label sumber kunjungan dari tautan berparameter utm (mis. 'tiktok/video1'). Kosong = tanpa label.
+alter table event add column if not exists sumber text not null default '';
+
+-- Corong 7 hari terakhir per sumber (jalankan sendiri di SQL Editor). Angka = jumlah peristiwa, bukan jumlah orang.
+--   select coalesce(nullif(sumber, ''), '(tanpa label)') as sumber, nama, count(*)
+--   from event where waktu > now() - interval '7 days'
+--   group by 1, 2 order by 1, 3 desc;
+
 -- Kunci akses: RLS aktif TANPA policy, sehingga anon key tidak bisa membaca/menulis apa pun.
 -- Server memakai service role key (melewati RLS); kunci itu tidak pernah dikirim ke browser.
 alter table pesanan enable row level security;
