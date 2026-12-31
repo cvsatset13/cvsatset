@@ -5,7 +5,6 @@
 // harus membuka daftar panjang terlebih dahulu.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { TautanMulai } from './LacakLanding';
 import dynamic from 'next/dynamic';
 import { KATEGORI_HARGA_TEMPLATE, TEMPLATE_AKTIF, type InfoTemplate } from '@/lib/templates';
@@ -17,6 +16,41 @@ const CvPreview = dynamic(() => import('./CvPreview'), { ssr: false });
 
 type IdTemplate = InfoTemplate['id'];
 const CONTOH = { id: 'fresh_graduate' };
+
+const LabelAts = () => <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Cocok untuk lamar online (ATS)</span>;
+
+// Contoh CV ukuran penuh supaya tulisannya terbaca sebelum memilih desain.
+function PratinjauPenuh({ template, onTutup }: { template: InfoTemplate; onTutup: () => void }) {
+  useEffect(() => {
+    const lama = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const tekan = (e: KeyboardEvent) => e.key === 'Escape' && onTutup();
+    window.addEventListener('keydown', tekan);
+    return () => {
+      document.body.style.overflow = lama;
+      window.removeEventListener('keydown', tekan);
+    };
+  }, [onTutup]);
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Contoh CV desain ${template.nama}`} className="fixed inset-0 z-50 flex flex-col bg-white">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2">
+        <p className="text-sm font-semibold text-navy-900">{template.nama}</p>
+        <button type="button" autoFocus onClick={onTutup} className="min-h-[44px] rounded-lg border border-slate-300 px-4 text-sm font-semibold text-navy-900">
+          Tutup
+        </button>
+      </div>
+      <div className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto p-3">
+        <CvPreview sampel={{ ...CONTOH, template: template.id }} />
+      </div>
+      <div className="border-t border-slate-200 p-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+        <TautanMulai href={`/buat?template=${template.id}`} className="mx-auto flex min-h-[52px] w-full max-w-md items-center justify-center rounded-xl bg-brand px-5 text-base font-semibold text-white">
+          Pakai desain ini
+        </TautanMulai>
+      </div>
+    </div>
+  );
+}
 
 function Panah({ arah }: { arah: 'kiri' | 'kanan' }) {
   return (
@@ -48,6 +82,7 @@ function GaleriDesktop() {
   const [berpindah, setBerpindah] = useState(false);
   const [siap, setSiap] = useState<Set<IdTemplate>>(() => new Set());
   const [menungguId, setMenungguId] = useState<IdTemplate | null>(null);
+  const [perbesar, setPerbesar] = useState(false);
   const wadah = useRef<HTMLDivElement>(null);
   const timerTransisi = useRef<ReturnType<typeof setTimeout>>();
   const kartu = useRef(new Map<IdTemplate, HTMLElement>());
@@ -170,7 +205,12 @@ function GaleriDesktop() {
         <span className="font-semibold text-brand-dark">{hargaAktif.label} · {formatRupiah(aktif.harga)}</span>
         <span aria-hidden="true" className="text-slate-300">•</span>
         <span>{aktif.cocokUntuk}</span>
+        {aktif.ramahAts && <LabelAts />}
+        <button type="button" onClick={() => setPerbesar(true)} className="min-h-[44px] font-semibold text-brand-dark underline">
+          Perbesar contoh
+        </button>
       </div>
+      {perbesar && <PratinjauPenuh template={aktif} onTutup={() => setPerbesar(false)} />}
 
       <div className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden pb-4 pt-1">
         <div className="ml-[calc(50vw-250px)] flex items-center gap-2.5 pb-3 pt-2 lg:ml-0 lg:justify-center lg:gap-4">
@@ -204,12 +244,12 @@ function GaleriDesktop() {
                     </div>
                   </button>
                   {dipilih && (
-                    <Link
+                    <TautanMulai
                       href={`/buat?template=${template.id}`}
                       className="absolute left-1/2 top-[54%] z-10 flex min-h-[44px] -translate-x-1/2 items-center justify-center whitespace-nowrap rounded-full bg-brand px-4 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(10,102,245,0.32)] transition duration-200 hover:-translate-y-0.5 hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                     >
                       Gunakan template ini
-                    </Link>
+                    </TautanMulai>
                   )}
                 </div>
               </article>
@@ -240,6 +280,7 @@ function GaleriGeser() {
   const [aktifIdx, setAktifIdx] = useState(0);
   // Indeks yang dipakai untuk memuat preview. Baru berubah setelah geseran berhenti, supaya geseran cepat tidak memicu banyak render PDF.
   const [muatIdx, setMuatIdx] = useState(0);
+  const [perbesar, setPerbesar] = useState(false);
   const wadah = useRef<HTMLDivElement>(null);
   const gulir = useRef<HTMLDivElement>(null);
   const kartuEl = useRef<(HTMLElement | null)[]>([]);
@@ -314,8 +355,10 @@ function GaleriGeser() {
         <p className="mt-0.5 text-sm font-semibold text-brand-dark">
           {hargaAktif.label} · {formatRupiah(aktif.harga)}
         </p>
-        <p className="mt-0.5 text-xs text-slate-600">{aktif.cocokUntuk}</p>
+        <p className="mt-0.5 mb-1.5 text-xs text-slate-600">{aktif.cocokUntuk}</p>
+        {aktif.ramahAts && <LabelAts />}
       </div>
+      {perbesar && <PratinjauPenuh template={aktif} onTutup={() => setPerbesar(false)} />}
 
       <div className="relative left-1/2 mt-3 w-screen -translate-x-1/2">
         <div
@@ -344,8 +387,8 @@ function GaleriGeser() {
               >
                 <button
                   type="button"
-                  onClick={() => !dipilih && keKartu(i)}
-                  aria-label={dipilih ? `${template.nama}, sedang dipilih` : `Lihat desain ${template.nama}`}
+                  onClick={() => (dipilih ? setPerbesar(true) : keKartu(i))}
+                  aria-label={dipilih ? `Perbesar contoh ${template.nama}` : `Lihat desain ${template.nama}`}
                   className={`block w-full text-left transition duration-200 focus-visible:outline-none ${dipilih ? 'scale-100 opacity-100' : 'scale-[0.9] opacity-70'}`}
                 >
                   <div
@@ -375,16 +418,19 @@ function GaleriGeser() {
       </div>
 
       <p className="mt-1 text-center text-xs text-slate-500">
-        <span aria-hidden="true">← </span>Geser untuk melihat desain lain · {aktifIdx + 1} dari {TEMPLATE_AKTIF.length}<span aria-hidden="true"> →</span>
+        <span aria-hidden="true">← </span>Geser untuk desain lain · {aktifIdx + 1} dari {TEMPLATE_AKTIF.length}<span aria-hidden="true"> →</span>
       </p>
+      <button type="button" onClick={() => setPerbesar(true)} className="mx-auto mt-1 flex min-h-[44px] items-center text-sm font-semibold text-brand-dark underline">
+        Perbesar contoh
+      </button>
       <TautanMulai
         href={`/buat?template=${aktif.id}`}
         utama
-        className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-brand px-5 text-base font-semibold text-white shadow-sm transition hover:bg-brand-dark"
+        className="mt-2 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-brand px-5 text-base font-semibold text-white shadow-sm transition hover:bg-brand-dark"
       >
         Pakai desain ini
       </TautanMulai>
-      <p className="mt-3 text-center text-xs text-slate-500">Preview memakai data contoh. Desain bisa diganti kapan saja saat mengisi CV.</p>
+      <p className="mt-3 text-center text-xs text-slate-500">Contoh memakai data fiktif.</p>
     </div>
   );
 }

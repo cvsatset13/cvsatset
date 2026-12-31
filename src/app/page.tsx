@@ -31,6 +31,12 @@ const LANGKAH = [
   { judul: 'Pilih template dan unduh', isi: 'Lihat preview seluruh template terlebih dahulu. ATS Minimal dapat digunakan dan diunduh gratis tanpa watermark.' },
 ];
 
+// Tiga poin pendek per kartu harga, urutannya sejajar supaya mudah dibandingkan.
+const POIN_HARGA: Partial<Record<KategoriHargaTemplate, string[]>> = {
+  free: ['1 desain polos (ATS Minimal)', 'Unduh tanpa watermark', 'Tanpa akun'],
+  standard: ['Semua desain Standard', 'Unduh PDF dan gambar', 'Bisa revisi selama 7 hari'],
+};
+
 const KEUNGGULAN = [
   { judul: 'Tahu harus menulis apa', isi: `Ada saran ringkasan, keterampilan, dan contoh poin untuk ${PROFIL.length} jenis posisi. Belum punya pengalaman kerja? Ada jalur khusus yang menonjolkan sekolah, organisasi, dan proyek.` },
   { judul: 'Tidak mengarang pengalaman', isi: 'Semua saran berupa kerangka yang harus kamu isi sendiri. Data contoh selalu ditandai dan tidak ikut terunduh.' },
@@ -98,7 +104,7 @@ export default function Beranda() {
                 Belum punya pengalaman kerja? <span className="text-brand">Tetap bisa bikin CV yang rapi.</span>
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                Untuk lulusan SMA/SMK dan fresh graduate yang melamar kerja pertama. Isi dari HP dengan panduan sesuai posisi: kasir, admin, barista, dan lainnya. ATS Minimal bisa diunduh gratis tanpa watermark.
+                Untuk lulusan SMA/SMK dan fresh graduate. Isi dari HP, kami bantu cara menulisnya. Ada desain yang bisa diunduh gratis.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <TautanMulai href="/buat" className={tombolUtama} utama>
@@ -108,7 +114,7 @@ export default function Beranda() {
                   Lihat hasil CV-nya
                 </a>
               </div>
-              <ul className="mt-6 grid gap-2 text-sm text-slate-700 sm:flex sm:flex-wrap sm:gap-2">
+              <ul className="mt-6 hidden gap-2 text-sm text-slate-700 sm:flex sm:flex-wrap">
                 <li className="flex items-center gap-2 rounded-full border border-brand-100 bg-white/80 px-3 py-1.5 shadow-sm"><span className="font-bold text-brand">✓</span> Tanpa akun</li>
                 <li className="flex items-center gap-2 rounded-full border border-brand-100 bg-white/80 px-3 py-1.5 shadow-sm"><span className="font-bold text-brand">✓</span> Isi & preview gratis</li>
                 <li className="flex items-center gap-2 rounded-full border border-brand-100 bg-white/80 px-3 py-1.5 shadow-sm"><span className="font-bold text-brand">✓</span> ATS Minimal gratis</li>
@@ -124,7 +130,7 @@ export default function Beranda() {
           <h2 id="judul-cara" className="mt-2 text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl">
             Cara kerjanya
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Tidak perlu memulai dari halaman kosong. Kami memandu isi CV, sementara kamu tetap memegang kendali atas ceritamu.</p>
+          <p className="mt-2 hidden max-w-2xl text-sm leading-relaxed text-slate-600 sm:block">Tidak perlu memulai dari halaman kosong. Kami memandu isi CV, sementara kamu tetap memegang kendali atas ceritamu.</p>
           <ol className="mt-7 grid gap-3 sm:grid-cols-2 sm:gap-4">
             {LANGKAH.map((l, i) => (
               <li key={l.judul} className={`${kartu} flex gap-4 p-4 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_12px_30px_rgba(10,102,245,0.1)] sm:p-5`}>
@@ -133,7 +139,7 @@ export default function Beranda() {
                 </span>
                 <div>
                   <h3 className="font-semibold text-navy-900">{l.judul}</h3>
-                  <p className="mt-1 text-sm text-slate-600">{l.isi}</p>
+                  <p className="mt-1 hidden text-sm text-slate-600 sm:block">{l.isi}</p>
                 </div>
               </li>
             ))}
@@ -148,7 +154,7 @@ export default function Beranda() {
               <h2 id="judul-contoh" className="mt-2 text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl">
                 Pilih template CV-mu.
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">Geser untuk membandingkan gaya, lalu pilih desain yang paling terasa tepat untuk lamaranmu.</p>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">Geser, lihat contohnya, lalu pilih yang kamu suka.</p>
             </div>
             <div className="mt-7">
               <ContohHasil />
@@ -157,7 +163,7 @@ export default function Beranda() {
         </section>
 
         {/* KEUNGGULAN */}
-        <section className={`${LUANG} py-12 sm:py-16`} aria-labelledby="judul-unggul">
+        <section className={`${LUANG} hidden py-12 sm:block sm:py-16`} aria-labelledby="judul-unggul">
           <p className={labelBagian}>Dibuat untukmu</p>
           <h2 id="judul-unggul" className="mt-2 text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl">
             Dibuat untuk pelamar yang baru mulai
@@ -175,46 +181,60 @@ export default function Beranda() {
         {/* HARGA TEMPLATE: informasi saja. Pilihan desain dilakukan satu kali di editor atau dari galeri contoh. */}
         <section id="paket" className="scroll-mt-20 border-y border-brand-100 bg-white/75 py-12 sm:py-16" aria-labelledby="judul-paket">
           <div className={LUANG}>
-            <p className={labelBagian}>Sederhana dan transparan</p>
+            <p className={labelBagian}>Tanpa langganan</p>
             <h2 id="judul-paket" className="mt-2 text-3xl font-extrabold tracking-tight text-navy-900 sm:text-4xl">
-              Harga template
+              Pilih sesuai kebutuhan
             </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Isi CV dan preview selalu gratis. ATS Minimal gratis tanpa watermark; template Standard dipreview dengan watermark, lalu dibuka dengan sekali bayar lewat QRIS (aktif otomatis setelah pembayaran terkonfirmasi).</p>
-            <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
-              Paket berbayar berlaku 7 hari sejak pembayaran terverifikasi: revisi dan unduh ulang tanpa biaya tambahan selama masa itu.
-            </p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Isi dan lihat CV selalu gratis. Yang berbayar cukup bayar sekali lewat QRIS.</p>
             <div className="mt-7 grid gap-4 md:grid-cols-3">
               {URUTAN_HARGA.map((id) => {
                 const kategori = KATEGORI_HARGA_TEMPLATE[id];
+                const gratis = id === 'free';
                 return (
                 <article
                   key={id}
-                  className={`relative flex flex-col overflow-hidden rounded-2xl border p-5 shadow-[0_8px_30px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5 ${id === 'free' ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-white'}`}
+                  className={`flex flex-col rounded-2xl border p-5 ${gratis ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-white'}`}
                 >
-                  <span className="w-fit rounded-full bg-navy-900 px-2.5 py-1 text-xs font-bold tracking-wide text-white">{kategori.label}</span>
-                  <h3 className="mt-3 font-semibold text-navy-900">{kategori.nama}</h3>
-                  <p className="mt-2 text-2xl font-extrabold text-navy-900">{formatRupiah(kategori.harga)}</p>
-                  <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-600">{kategori.keterangan}</p>
+                  <h3 className="font-semibold text-navy-900">{gratis ? 'Gratis' : kategori.nama}</h3>
+                  <p className="mt-1 text-2xl font-extrabold text-navy-900">{formatRupiah(kategori.harga)}</p>
+                  <ul className="mt-3 flex-1 space-y-1.5 text-sm text-slate-700">
+                    {(POIN_HARGA[id] ?? [kategori.keterangan]).map((p) => (
+                      <li key={p}>✓ {p}</li>
+                    ))}
+                  </ul>
+                  {gratis ? (
+                    <TautanMulai href="/buat?template=ats" className={`${tombolSekunder} mt-4 w-full`} utama>
+                      Buat gratis
+                    </TautanMulai>
+                  ) : (
+                    <a href="#contoh" className={`${tombolSekunder} mt-4 w-full`}>
+                      Pilih desain dulu
+                    </a>
+                  )}
                 </article>
                 );
               })}
               {PAKET.siap_melamar.aktif && (
-                <article className="relative flex flex-col overflow-hidden rounded-2xl border border-brand-300 bg-brand-soft p-5 shadow-[0_8px_30px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5">
-                  <span className="w-fit rounded-full bg-brand px-2.5 py-1 text-xs font-bold tracking-wide text-white">PAKET LENGKAP</span>
-                  <h3 className="mt-3 font-semibold text-navy-900">{PAKET.siap_melamar.nama}</h3>
-                  <p className="mt-2 text-2xl font-extrabold text-navy-900">{formatRupiah(PAKET.siap_melamar.harga)}</p>
-                  <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-600">CV plus surat lamaran, isi email lamaran, dan contoh kalimat. Semuanya disusun dari data CV-mu.</p>
+                <article className="flex flex-col rounded-2xl border-2 border-brand bg-brand-soft p-5">
+                  <h3 className="font-semibold text-navy-900">CV + surat lamaran</h3>
+                  <p className="mt-1 text-2xl font-extrabold text-navy-900">{formatRupiah(PAKET.siap_melamar.harga)}</p>
+                  <ul className="mt-3 flex-1 space-y-1.5 text-sm text-slate-700">
+                    <li>✓ Semua desain Standard</li>
+                    <li>✓ Surat lamaran dan isi email</li>
+                    <li>✓ Bisa revisi selama 7 hari</li>
+                  </ul>
+                  <TautanMulai href="/buat" className={`${tombolUtama} mt-4 w-full`} utama>
+                    Buat CV dulu
+                  </TautanMulai>
                 </article>
               )}
             </div>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <TautanMulai href="/buat" className={tombolUtama} utama>
-                Coba gratis dulu
-              </TautanMulai>
-              <Link href="/paket" className={tombolSekunder}>
-                Lihat harga &amp; beli
+            <p className="mt-4 text-center text-xs text-slate-500">
+              Masa 7 hari dihitung sejak pembayaran terverifikasi.{' '}
+              <Link href="/paket" className="inline-flex min-h-[44px] items-center font-semibold text-brand-dark underline">
+                Lihat harga lengkap
               </Link>
-            </div>
+            </p>
           </div>
         </section>
 
