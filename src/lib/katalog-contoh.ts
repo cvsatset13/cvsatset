@@ -21,7 +21,8 @@ type Kunci =
   | 'guru'
   | 'kesehatan'
   | 'it'
-  | 'kreatif';
+  | 'kreatif'
+  | 'digital';
 
 let n = 0;
 const id = () => `k${++n}`;
@@ -404,6 +405,32 @@ const DATA: Record<Kunci, () => Isi> = {
       organisasi: [],
       bahasa: [bhs('Bahasa Indonesia', 'Aktif'), bhs('Bahasa Inggris', 'Membaca dokumentasi teknis')],
     }),
+  digital: () =>
+    dasar({
+      identitas: { nama: 'Nadia Putri Lestari', posisi: 'Digital Marketing & Content Creator', telepon: '0812-3456-7816', email: 'nadia.lestari@contoh.email', kota: 'Bandung' },
+      ringkasan:
+        'Digital marketer dengan pengalaman mengelola media sosial dan iklan digital untuk usaha ritel dan kuliner. Terbiasa menyusun kalender konten, menulis copy, dan mengevaluasi hasil kampanye.',
+      pengalaman: [
+        r('Digital Marketing Specialist', 'PT Ruang Niaga Digital', 'Mar 2022 - Sekarang', [
+          'Menyusun kalender konten Instagram dan TikTok setiap bulan.',
+          'Menjalankan iklan Meta Ads dan memantau biaya serta hasilnya.',
+          'Membuat laporan performa konten dan kampanye mingguan.',
+        ]),
+        r('Social Media Admin', 'CV Rasa Kita', 'Jan 2020 - Feb 2022', [
+          'Menulis caption, membalas pesan, dan menjadwalkan unggahan.',
+          'Mengambil foto dan video pendek produk untuk promosi.',
+        ]),
+      ],
+      proyek: [
+        r('Kampanye Peluncuran Menu Baru', 'CV Rasa Kita', '2021', ['Menyiapkan konsep konten, copy, dan jadwal tayang selama tiga minggu.']),
+        r('Konten Video Pendek Toko Daring', 'Proyek Lepas', '2023', ['Membuat naskah dan menyunting video produk untuk TikTok dan Reels.']),
+      ],
+      pendidikan: [pend('S1 Ilmu Komunikasi', 'Universitas Contoh Nusantara', '2015 - 2019', 'IPK 3,48 dari 4,00')],
+      keterampilan: ['Meta Ads', 'Google Analytics', 'Copywriting', 'Perencanaan konten', 'Canva', 'CapCut', 'SEO dasar'],
+      sertifikasi: [sert('Pelatihan Pemasaran Digital', 'Akademi Digital Contoh', '2022')],
+      organisasi: [],
+      bahasa: [bhs('Bahasa Indonesia', 'Aktif'), bhs('Bahasa Inggris', 'Menengah')],
+    }),
   kreatif: () =>
     dasar({
       identitas: { nama: 'Dimas Arya Pratama', posisi: 'Desainer Grafis & Konten', telepon: '0812-3456-7890', email: 'dimas.pratama@contoh.email', kota: 'Bandung' },
@@ -453,8 +480,12 @@ const PETA: Record<TemplateId, Kunci> = {
   'healthcare-professional': 'kesehatan',
   creative: 'kasir',
   elegan: 'hr',
-  'creative-folio': 'kreatif',
+  'creative-folio': 'digital',
 };
+
+// Desain umum: contohnya mengikuti profesi pengguna. Desain bidang khusus hanya mengikuti profesi yang memang
+// menyarankannya; di luar itu dipakai contoh bidang desainnya (mis. Digital Marketing tidak diisi data akuntansi).
+const TEMPLATE_UMUM: TemplateId[] = ['ats', 'ats-signature', 'office-admin', 'office-pro', 'fresh-start', 'government-bumn'];
 
 // Profil profesi -> dataset contoh. Semua 16 profil punya dataset sendiri.
 const DATA_PROFIL: Record<string, Kunci> = {
@@ -483,9 +514,11 @@ const DATA_PROFIL: Record<string, Kunci> = {
  */
 export function contohKatalog(template: TemplateId, profilId?: string | null): CvData {
   n = 0;
-  const kunci: Kunci = (profilId ? DATA_PROFIL[profilId] : undefined) ?? PETA[template] ?? 'admin';
-  const isi = DATA[kunci]();
   const info = infoTemplate(template);
+  // Digital Marketing selalu memakai contohnya sendiri, meski disarankan juga untuk profesi Sales dan Kreatif.
+  const ikutProfil = !!profilId && template !== 'creative-folio' && (TEMPLATE_UMUM.includes(template) || (info.profil as string[]).includes(profilId));
+  const kunci: Kunci = (ikutProfil ? DATA_PROFIL[profilId!] : undefined) ?? PETA[template] ?? 'admin';
+  const isi = DATA[kunci]();
   return {
     ...isi,
     template,
