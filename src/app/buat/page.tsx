@@ -401,9 +401,9 @@ export default function BuatPage() {
 
   async function mulaiUlang() {
     const lanjut = await konfirmasi({
-      judul: 'Hapus semua data CV?',
+      judul: 'Buat CV dari awal?',
       isi: 'Semua isian CV di perangkat ini dikosongkan. CV yang sekarang disimpan sementara, jadi masih bisa dikembalikan.',
-      ya: 'Hapus & mulai ulang',
+      ya: 'Ya, mulai dari awal',
       berbahaya: true,
     });
     if (!lanjut) return;
@@ -860,6 +860,27 @@ export default function BuatPage() {
             <p className="mt-2 text-xs text-slate-500">Pemeriksaan ini hanya saran — preview tetap gratis dan tidak terkunci.</p>
           </div>
 
+          {/* ATUR ULANG: terlihat langsung, tanpa membuka menu */}
+          <div className="mt-3 grid gap-2">
+            {cv.sembunyikan.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCv((c) => ({ ...c, sembunyikan: [] }));
+                  toast.tampil('Bagian yang disembunyikan sudah ditampilkan lagi.');
+                }}
+                className="min-h-[48px] rounded-xl border border-brand bg-white px-4 py-2 text-sm font-semibold text-brand-dark"
+              >
+                Tampilkan contoh lagi
+                <span className="block text-xs font-normal text-slate-500">Bagian kosong diisi contoh, isianmu tetap aman</span>
+              </button>
+            )}
+            <button type="button" onClick={mulaiUlang} className="min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-navy-900">
+              Buat CV dari awal
+              <span className="block text-xs font-normal text-slate-500">Semua isian dikosongkan</span>
+            </button>
+          </div>
+
           {/* CADANGAN */}
           <details className="mt-3 rounded-xl border border-slate-200 bg-white">
             <summary className="min-h-[48px] cursor-pointer px-4 py-3 text-sm font-medium text-slate-600">Cadangan &amp; data (opsional)</summary>
@@ -880,9 +901,6 @@ export default function BuatPage() {
                   Kembalikan CV sebelumnya
                 </button>
               )}
-              <button onClick={mulaiUlang} className="min-h-[44px] rounded-lg border border-red-200 px-4 text-sm text-red-600 hover:bg-red-50">
-                Hapus &amp; mulai ulang
-              </button>
             </div>
             </div>
           </details>
